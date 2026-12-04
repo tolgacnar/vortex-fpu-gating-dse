@@ -1,0 +1,100 @@
+OPENCL TESTLERI ICIN libxml2 SORUNU VE COZUMU
+==============================================
+
+HATA
+----
+
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/vecadd
+
+  ...
+  /home/tolgacnar/tools/llvm-vortex/bin/ld.lld: error while loading shared
+  libraries: libxml2.so.2: cannot open shared object file: No such file or
+  directory
+  clang: error: unable to execute command: No such file or directory
+  OpenCL Error: 'clBuildProgram(...)' returned 256!
+
+
+TESHIS
+------
+
+libxml2 ASLINDA KURULU. Sorun eksik paket degil, ISIM UYUSMAZLIGI:
+
+  sistemde var   : libxml2.so.16      (Ubuntu'nun yeni surumu)
+  ld.lld ariyor  : libxml2.so.2       (eski surum adi)
+
+Ubuntu, libxml2'nin kutuphane surum numarasini .so.2'den .so.16'ya
+cikarmis. Senin LLVM binary'n ise eski ada gore derlenmis.
+
+Dogrulama komutlari:
+
+  ldconfig -p | grep libxml2
+  ldd ~/tools/llvm-vortex/bin/ld.lld | grep "not found"
+
+Ikincisi sadece su satiri basiyor:
+
+  libxml2.so.2 => not found
+
+Yani EKSIK OLAN TEK SEY BU. Baska bagimlilik sorunu yok.
+
+Not: apt'ta .so.2 saglayan paket YOK. Sadece libxml2-16 var.
+Yani "indirilecek kutuphane" diye bir sey yok.
+
+
+COZUM — sembolik baglanti
+--------------------------
+
+Var olan kutuphaneye eski adiyla takma ad ver:
+
+  sudo ln -s /usr/lib/x86_64-linux-gnu/libxml2.so.16 \
+             /usr/lib/x86_64-linux-gnu/libxml2.so.2
+
+  sudo ldconfig
+
+Dogrula:
+
+  ldd ~/tools/llvm-vortex/bin/ld.lld | grep xml
+
+"not found" yazmiyorsa tamam. Sonra testi tekrar calistir:
+
+  cd ~/vortex/build
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/vecadd
+
+
+RISK
+----
+
+Surum numarasinin degismesi genelde ABI degisikligi demektir, yani
+teorik olarak cokme riski var. Ama bu durumda pratik risk dusuk:
+
+  - lld, libxml2'yi neredeyse hic kullanmiyor. Sadece Windows kaynak
+    dosyalarini (.manifest, .rc) islerken devreye giriyor.
+  - Sen RISC-V ELF linkliyorsun; o kod yolu hic calismiyor.
+  - Kutuphane sadece program acilirken yuklenmesi gereken bir
+    bagimlilik olarak duruyor.
+
+GERI ALMAK ISTERSEN:
+
+  sudo rm /usr/lib/x86_64-linux-gnu/libxml2.so.2
+  sudo ldconfig
+
+
+BU NEDEN SIMDI CIKTI
+--------------------
+
+Daha once calistirdigin testler REGRESSION testleriydi:
+
+  ./ci/blackbox.sh --driver=rtlsim --app=demo
+  ./ci/blackbox.sh --driver=rtlsim --app=vecadd
+
+Bunlarda kernel dogrudan derleniyordu, ld.lld devreye girmiyordu.
+
+Simdi denedigin OPENCL yolu farkli:
+
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/vecadd
+
+PoCL, kernel'i CALISMA ANINDA derliyor ve bunun icin LLVM'in kendi
+linker'ini (ld.lld) cagiriyor. Eksik bagimlilik ancak burada ortaya
+cikti.
+
+ONEMLI: Daha onceki sonuclarin bundan ETKILENMEDI. demo ve vecadd
+regression testlerinin sonuclari gecerli. Bu yeni ve ayri bir yol.

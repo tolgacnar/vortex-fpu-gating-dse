@@ -1,0 +1,34 @@
+diff --git a/config.mk.in b/config.mk.in
+index ebc0bf9..7e644f4 100644
+--- a/config.mk.in
++++ b/config.mk.in
+@@ -43,3 +43,5 @@ THIRD_PARTY_DIR ?= $(VORTEX_HOME)/third_party
+ SW_COMMON_DIR ?= $(VORTEX_HOME)/sw/common
+ 
+ SIM_COMMON_DIR ?= $(VORTEX_HOME)/sim/common
++
++CXXFLAGS+= -Wno-error=dangling-reference
+diff --git a/hw/syn/yosys/run_sta.tcl b/hw/syn/yosys/run_sta.tcl
+index d3477db..fc38c94 100644
+--- a/hw/syn/yosys/run_sta.tcl
++++ b/hw/syn/yosys/run_sta.tcl
+@@ -82,8 +82,8 @@ report_checks -path_delay min -digits 3 -format full_clock_expanded
+ if {$SAIF_FILE ne "" && [file exists $SAIF_FILE]} {
+   if {[has_cmd read_saif]} {
+     if {$SAIF_INST ne ""} {
+-      puts "read_saif -instance $SAIF_INST $SAIF_FILE"
+-      read_saif -instance $SAIF_INST $SAIF_FILE
++      puts "read_saif -scope $SAIF_INST $SAIF_FILE"
++      read_saif -scope $SAIF_INST $SAIF_FILE
+     } else {
+       puts "read_saif $SAIF_FILE"
+       read_saif $SAIF_FILE
+@@ -103,7 +103,7 @@ if {[has_cmd report_switching_activity]} {
+ # ---- power reports (always) ----
+ if {[has_cmd report_power]} {
+   report_power > [file join $RPT_DIR "power.rpt"]
+-  catch { report_power -hier > [file join $RPT_DIR "power_hier.rpt"] }
++ catch { report_power -highest_power_instances 20 > [file join $RPT_DIR "power_hier.rpt"] }
+ } else {
+   puts "WARNING: 'report_power' not available in this STA build."
+ }

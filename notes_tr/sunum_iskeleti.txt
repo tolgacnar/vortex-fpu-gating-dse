@@ -1,0 +1,403 @@
+	===============================================================================
+ VORTEX DSE — SUNUM İSKELETİ
+ Dinleyici: Fabio (Vortex'e aşinalığı bilinmiyor) + Assoc. Prof. Zambelli (biliyor)
+ Süre: ~20 dk sunum + tartışma  ·  Format: çalışma toplantısı, resmî konferans değil
+ Hazırlık: 2026-08-18
+===============================================================================
+
+ANLATI YAYI
+  soru -> yöntem -> keşif -> sıralama -> cevaplar -> sıradaki adım
+
+PARAMETRE LİSTESİ (slayt 2'de böyle göster)
+     warps
+     threads
+     cores
+     socket size
+     cache configuration      <- L2 on/off, L2 size, L1 size, associativity
+     ---------------------
+     tile size (software)     <- tek yazılım parametresi, çizgiyle ayır
+
+  Ölçülmeyenler, slayt 2 altına küçük satır:
+     "Not measured: cluster count (inconclusive without L2 - it is the level
+      that owns the L2), and L3 (off-chip traffic is already under 1 % of peak,
+      so there would be nothing left to catch)."
+  Her ikisinin gerekçesi de ÖLÇÜMDEN geliyor, tahminden değil.
+
+
+===============================================================================
+ SLAYT 1 — BAŞLIK
+===============================================================================
+  Design Space Exploration on Vortex GPGPU
+  Tolga Çınar · [tarih]
+
+  Alt satır:  45 rtlsim runs · 2 workloads · 6 parameters
+
+  > Sayıyı erken göstermek işin hacmini kurar.
+
+
+===============================================================================
+ SLAYT 2 — SORU
+===============================================================================
+MESAJ: Sabit bir transistör bütçesi var. Nereye harcamalı?
+
+İÇERİK
+  Dört tür parametre:
+    - iki tanesi çekirdeğin İÇİNİ değiştiriyor      (warps, threads)
+    - biri çekirdeği ÇOĞALTIYOR                     (cores)
+    - biri BELLEK SİSTEMİNİ değiştiriyor            (socket size, cache config)
+    - biri donanıma HİÇ DOKUNMUYOR                  (tile size)
+
+KAPANIŞ CÜMLESİ
+  "All of them promise more parallelism. None of them do the same thing."
+
+  > Bu slayt sunumun SÖZLEŞMESİ. Slayt 15'te bu soruyu cevaplayacaksın.
+
+
+===============================================================================
+ SLAYT 3 — BAĞLAM        (bilen 20 saniyede geçer)
+===============================================================================
+MESAJ: Hangi parametre hangi katmana basıyor.
+
+TEK GÖRSEL — iç içe hiyerarşi
+    Vortex ──────────── L3
+      cluster ───────── L2
+        socket ──────── L1 (I$ / D$)
+          core
+            warps / threads
+
+  Sağ tarafta oklarla hangi bayrağın nereye bastığı.
+  Altta küçük uyarı:  --cores is PER CLUSTER, not total.
+
+SÖYLERKEN
+  "Quick reminder of the hierarchy - the socket level will matter later."
+  > Bilene "size anlatmıyorum" demiş olursun.
+
+
+===============================================================================
+ SLAYT 4 — YÖNTEM
+===============================================================================
+MESAJ: Sayı üretmek kolay, güvenilir sayı üretmek kural ister.
+
+DÖRT KURAL, her biri tek satır
+  1. One variable at a time
+  2. A shared reference point  (W4 T4 C1, üç taramada da aynı çıkmalı)
+  3. Two workloads of opposite character
+  4. Can this workload even measure this axis?
+
+KURAL 2'YE KANIT EKLE
+  "The bfs warp sweep reproduced the earlier numbers exactly."
+  (4 102 924 / 2 347 744 / 2 043 744 — birebir aynı)
+
+
+===============================================================================
+ SLAYT 5 — İŞ YÜKÜ SEÇİMİ
+===============================================================================
+MESAJ: Uygulama ölçemiyorsa donanım suçlu değil.
+
+TABLO
+  application       work-group      can measure thread axis
+  sgemm             {1,1}           no
+  vecadd, saxpy     {1}             no
+  sgemm2            {4,4} fixed     yes, not tunable
+  sgemm3            {t,t} tunable   YES
+  bfs               {16,1}          YES
+
+ALTINA
+  "I checked all 44 OpenCL tests before choosing."
+
+!! DİKKAT
+  Bunu "geçen sefer yanlış seçmiştim" diye ANLATMA.
+  "Seçim ölçütü buydu" diye anlat. Aynı içerik, farklı çerçeve:
+  biri geri adım, diğeri titizlik okunur.
+
+
+===============================================================================
+ SLAYT 6 — NE DEĞİŞTİ VE NEDEN          !! ERKEN KOY
+===============================================================================
+MESAJ: Aynı donanım, farklı iş yükü, zıt sonuç.
+
+  > ZORUNLU SLAYT. Hoca eski maildeki sonuçları okudu.
+  > Sona bırakırsan dinleyici dört slayt boyunca çelişkiyi taşır.
+
+TABLO
+                      earlier conclusion        now
+  L2                  +1.4 %, negligible        2.1x and 3.5x
+  core scaling        98.5 % efficiency         45 % without L2
+  threads             no effect                 1.57x on bfs
+
+TEK SEBEP, BÜYÜK PUNTO
+  "The earlier runs used a kernel with local_work_size = {1,1}.
+   It never filled the lanes, never stressed the cache,
+   never made the cores compete."
+
+KAPANIŞ
+  "The measurement instrument is the workload."
+
+
+===============================================================================
+ SLAYT 7 — METRİKLERİ NASIL OKUDUM
+===============================================================================
+MESAJ: IPC tek başına iki kez yanılttı — iki ZIT yönde.
+
+TABLO
+                          IPC        cycles       reality
+  threads 4->8            halved     unchanged    no change
+  vecadd warps 8->16      rose       worse        SLOWER
+  cores 1->4              4x         4x faster    genuine
+
+ALTINA
+  "The discriminator is instrs. All three numbers are recorded together."
+
+  > Hoca IPC istemişti. Bu slayt onu ciddiye aldığını VE sorgulayabildiğini
+    gösteriyor. Zaman daralırsa kesilebilir (thread slaytında bir cümleyle geç).
+
+
+===============================================================================
+ SLAYT 8 — PARAMETRE 1: WARPS
+===============================================================================
+MESAJ: Latency hiding çalışır, ta ki gizlenecek boşluk kalmayana kadar.
+
+GRAFİK: iki eğri aynı grafikte, cycles vs warps
+
+              4->8      8->16
+  bfs         1.75x     1.15x
+  sgemm3      1.14x     0.94x     <- GERİLİYOR
+
+AYRIMI YAPAN SAYAÇ: idle
+  bfs      %71 -> %40    (boşluk doluyor)
+  sgemm3   %73 -> %71    (hiç dolmuyor)
+
+  Sebep load_lat: sgemm3'te 28.11 -> 61.14
+
+TEK CÜMLE
+  "Warps don't make the pipeline faster - they keep it from going empty.
+   If there is no gap to fill, adding warps only lengthens the queue."
+
+
+===============================================================================
+ SLAYT 9 — PARAMETRE 2: THREADS          *** SUNUMUN EN İYİ SLAYTI ***
+===============================================================================
+MESAJ: SIMT verimliliği iyi olan kaybediyor.
+
+  > ZAMANINI BUNA AYIR.
+
+TABLO
+              simt_util              divergence      result
+  sgemm3      4.0 -> 16.0 (100 %)    0               25 % SLOWER
+  bfs         3.2 -> 9.9  (62 %)     4 % -> 8 %      1.57x FASTER
+
+MALİYET — !! BURAYA KOY, sadece sıralama tablosunda kalmasın
+  threads 4 -> 8:   1 254 759 -> 2 265 566 um2   (+80.6 %)
+                    DFF +70.0 %,  SRAM +14.7 %
+
+VURUCU CÜMLE
+  "Doubling the lanes costs 80 % more area and makes this workload 25 % slower."
+  > Alan ve performans yan yana gelince eksen gerçekten ÖLÇÜLMÜŞ oluyor.
+
+KAPANIŞ
+  "Perfect lane utilisation, and it got slower.
+   The binding constraint is not the lanes."
+
+  > Tek iş yüküyle bu ASLA görülemezdi -> Kural 3'ü geriye dönük haklı çıkarıyor.
+
+
+===============================================================================
+ SLAYT 10 — PARAMETRE 3: CORES
+===============================================================================
+MESAJ: Çekirdek ekseni tek başına iyi değil, L2'ye bağımlı.
+
+  cores    efficiency without L2      with L2
+  2        78 % / 63 %                -
+  4        45 % / 33 %                94 % / 117 %
+
+load_lat sütununu göster:  28 -> 192 -> 19
+
+CÜMLE
+  "Replication only works if the memory system can keep up."
+
+  > Bu slayt cache bölümünü KURUYOR. Onsuz L2 sonucu havada kalır.
+
+
+===============================================================================
+ SLAYT 11 — CACHE, ANA BULGU
+===============================================================================
+MESAJ: Bütün tasarım uzayının en etkili parametresi bu.
+
+              L2 off          L2 on           speedup
+  bfs         2 263 889       1 088 055       2.08x
+  sgemm3     36 477 129      10 372 170       3.52x
+
+MEKANİZMA SATIRI
+  L2 hit rate:  sgemm3 100 %,  bfs 89 %
+
+İSTEĞE BAĞLI — memory funnel (yer varsa buraya, yoksa yedeğe)
+  13 501 568   lane requests
+   7 586 948   L1 requests      L1 filtreledi: %44
+   6 159 448   L2 requests      L1 filtreledi: %19
+       4 866   DRAM accesses    L2 filtreledi: %99.92
+  > On üç milyon isteğin nasıl beş bine indiği. "L2 her şeyi emiyor"un
+    görsel kanıtı, ve slayt 16'daki bandwidth cevabını hazırlıyor.
+
+
+===============================================================================
+ SLAYT 12 — CACHE BOYUTLANDIRMA
+===============================================================================
+MESAJ: Büyütmenin bir optimumu var, ötesi zarar.
+
+GRAFİK: L2 size (log eksen) vs cycles -> U şeklinin dibi 1 MB'ta
+
+  L2         sgemm3 hit    cycles
+  64 KB      12 %          33.4 M
+  256 KB     58 %          23.2 M
+  1 MB       100 %         10.4 M     <- optimum
+  4 MB       100 %         10.5 M     <- DAHA YAVAŞ
+
+İKİ ALT MADDE
+  - L2_LATENCY = 4 + clog2(size) - clog2(1MB)  ->  4 MB'ta 6 çevrim
+  - "Capacity must exceed the REUSE DISTANCE, not the working set."
+    (192 KB working set olmasına rağmen 256 KB yetmedi)
+
+
+===============================================================================
+ SLAYT 13 — BEDAVA KAZANÇ VE TEK ZARAR
+===============================================================================
+MESAJ: Bazı iyileştirmeler transistör istemiyor. Bazı tasarruflar pahalıya patlıyor.
+
+SOL YARI — associativity
+                      area    latency   hit
+  16 KB, 4-way        1x      2 cyc     20 %
+  64 KB, 4-way        4x      4 cyc     45 %
+  16 KB, 8-way        1x      2 cyc     45 %   <- AYNI FAYDA, SIFIR MALİYET
+
+  Sebep:  16 KB / 64 B = 256 satır / 4 way = 64 set x 64 B = 4096 B aralık
+          sgemm3 satır mesafesi = 128 x 4 = 512 B
+          4096 / 512 = 8  ->  her 8 satır aynı sete düşüyor (conflict miss)
+
+SAĞ YARI — socket sharing (tek zararlı değişiklik)
+  bfs -8.3 %,  sgemm3 -14.3 %
+
+  VE SEBEBİ İLGİNÇ:
+    I-cache hit  = 100 %
+    mshr_st      = 0
+    toplam ıska  = paylaşınca AZALIYOR (5063 -> 4675)
+  -> Kapasite değil, PORT CONTENTION.
+
+  "A bigger cache would not fix this. More ports would."
+
+
+===============================================================================
+ SLAYT 14 — YAZILIM PARAMETRESİ
+===============================================================================
+MESAJ: Donanımda her düğme tükendikten sonra geriye yazılım kalıyor.
+
+GEÇİŞ CÜMLESİ
+  "So far these were all hardware parameters. The last one is a software
+   parameter - the hardware does not change at all."
+
+  tile size 2 -> 8:   2.55x hızlanma, SIFIR transistör
+                      loads -52 %,  stores -70 %
+
+  > Kısa tut. Hoca istemedi ama "peki ne yapılabilir?" sorusunun cevabı bu.
+  > Zaman daralırsa İLK KESİLECEK slayt.
+
+
+===============================================================================
+ SLAYT 15 — SIRALAMA          *** PAYOFF ***
+===============================================================================
+MESAJ: Slayt 2'deki sorunun cevabı.
+
+TEK TABLO, faydaya göre sıralı, bedel sütunuyla
+
+  axis                    bfs       sgemm3    cost
+  L2 on                   2.08x     3.52x     medium
+  L2 sizing               1.68x     3.22x     medium
+  tile size                 -       2.55x     NONE (software)
+  warps                   2.01x     1.07x     low
+  cores (no L2)           1.81x     1.33x     very high
+  threads                 1.57x     0.80x     +80 % AREA
+  L1 associativity        1.005x    1.02x     FREE
+  socket sharing          0.92x     0.88x     negative
+
+ALTINA TEK CÜMLE
+  "Every workload is memory-bound. In all 45 runs the execution units
+   reported zero stalls."
+
+SINIRINI SEN SÖYLE (küçük punto)
+  "Area is measured only for the thread axis. The other costs are
+   qualitative - I synthesised one variant, not all of them."
+  > Sorulmadan söylemek her zaman daha iyi. Doğal bir next step yaratıyor.
+
+
+===============================================================================
+ SLAYT 16 — HOCANIN İKİ SORUSU
+===============================================================================
+MESAJ: Sorduğunuz iki şeyin cevabı.
+
+FREQUENCY
+  - default target 800 MHz, NOT MET
+  - critical path ~73.5 ns  ->  ~14 MHz
+  - pre-place-and-route, ideal clock, no wire load
+  - path ends in issue.dispatcher
+  - "The sweep itself was measured in cycles, so it does not depend on
+     a clock frequency."
+
+BANDWIDTH
+  - peak 460 GB/s (VX_config.toml:76)
+  - achieved: UNDER 1 %
+  - tool does not print it; computed from requests x 64 B / cycles
+
+KAPANIŞ
+  "The bottleneck is on-chip latency, not DRAM bandwidth."
+
+
+===============================================================================
+ SLAYT 17 — SIRADAKİ ADIMLAR
+===============================================================================
+Üç madde, hepsi ÖLÇTÜĞÜN bir şeyden çıkıyor:
+
+  - Scratchpad bank conflicts — sgemm3'te utility 63 %, padding ile düzelebilir
+  - I-cache ports — soket cezasının gerçek sebebi
+  - STA on sweep configurations — threads=8 netlist hazır, sadece sta.log eksik
+    (ve diğer konfigürasyonların alan ölçümü)
+
+
+===============================================================================
+ YEDEK SLAYTLAR  (göstermezsin, soru gelirse açarsın)
+===============================================================================
+  slayt                                          ne zaman lazım
+  ---------------------------------------------  ---------------------------
+  vecadd anomalisi (IPC yükseldi, süre kötüleşti)  "başka kernel denedin mi?"
+  memory funnel (13.5M -> 7.6M -> 6.2M -> 4866)    "L1 ne işe yarıyor?"
+  STA critical path, tam yol                       "hangi modül yavaş?"
+  Session 5'in tam tabloları                       "eski sayılar neydi?"
+  area breakdown (+80.6 %, DFF +70 %, SRAM +14.7)  "thread neden pahalı?"
+
+
+===============================================================================
+ UYGULAMA NOTLARI
+===============================================================================
+  - HER SLAYTIN TEK MESAJI OLSUN. Yukarıda hepsinin başında yazdım; slaytın
+    BAŞLIĞI o cümle olabilir. "Warp results" yerine
+    "Latency hiding stops paying at 8 warps".
+
+  - GRAFİK > TABLO. Slayt 8, 10, 12, 15 grafik olmalı. Tablo sadece küçük ve
+    karşılaştırmalı olduğunda.
+
+  - İKİ İŞ YÜKÜ HEP AYNI RENK. bfs bir renk, sgemm3 başka — 17 slayt boyunca
+    değişmesin.
+
+  - HAM PERF ÇIKTISI KOYMA. Okunmuyor. Gerekiyorsa yedek slayta.
+
+  - ZAMAN DAĞILIMI eşit olmasın:
+        en çok    -> 9 (thread ironisi), 11-12 (cache), 15 (sıralama)
+        orta      -> 6, 8, 10, 13, 16
+        en az     -> 3 (hoca biliyor), 7 (uyarı notu), 14
+
+  - ZAMAN DARALIRSA KESME SIRASI:
+        1. slayt 14 (tile size)
+        2. slayt 13'ün socket yarısı -> cache slaytına sıkıştır
+        3. slayt 7 (metrik) -> thread slaytında tek cümleyle geç
+
+  - ASLA KESME:  6 (ne değişti), 9 (thread ironisi), 11-12 (cache),
+                 15 (sıralama), 16 (iki soru)
+===============================================================================

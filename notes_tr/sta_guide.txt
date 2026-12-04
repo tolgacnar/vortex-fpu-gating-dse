@@ -1,0 +1,143 @@
+STA (ZAMANLAMA ANALIZI) — CALISTIRMA REHBERI
+=============================================
+
+Amac:
+  Hocanin "sistemi yavaslatiyor" iddiasini olcmek.
+  Su ana kadar ALAN olculdu (-%60). HIZ olculmedi.
+
+STA nedir:
+  Static Timing Analysis. Tasarimdaki en uzun mantik yolunu bulur ve
+  "bu tasarim en fazla su frekansta calisir" der.
+
+  rtlsim bunu OLCEMEZ — o cycle sayar, bir cycle'in kac nanosaniye
+  surdugunu bilmez. Iki farkli sey:
+
+      toplam sure  =  cycle sayisi   x   cycle suresi
+                      (rtlsim olcer)     (STA olcer)
+
+
+--------------------------------------------------------------------
+ONKOSULLAR — hepsi hazir
+--------------------------------------------------------------------
+
+  OpenSTA 2.7.0        ~/tools/sta/bin/sta                     KURULU
+  Haritalanmis netlist fpu_on_Vortex/out/Vortex_mapped.v       VAR
+                       fpu_off_Vortex/out/Vortex_mapped.v      VAR
+  SDC kisit dosyasi    hw/syn/yosys/project.sdc                VAR
+
+Yeni bir sey kurmana gerek yok.
+
+
+--------------------------------------------------------------------
+KOMUTLAR
+--------------------------------------------------------------------
+
+cd ~/vortex/build/hw/syn/yosys
+
+# --- FPU ACIK ---
+make timing PREFIX=fpu_on YOSYS=/usr/bin/yosys \
+     STA=$HOME/tools/sta/bin/sta 2>&1 | tee ~/sta_on.log
+
+# --- FPU KAPALI ---
+make timing PREFIX=fpu_off YOSYS=/usr/bin/yosys \
+     STA=$HOME/tools/sta/bin/sta \
+     EXTRA_CONFIGS=-DVX_CFG_EXT_F_DISABLE 2>&1 | tee ~/sta_off.log
+
+
+Bayraklarin islevi:
+
+  timing            RUN_STA=1 verir, zamanlama analizini calistirir
+  PREFIX            cikti dizinini ayirir (fpu_on_Vortex / fpu_off_Vortex)
+  YOSYS=            Yosys /usr/bin'de, Vortex'in bekledigi yerde degil
+  STA=              OpenSTA ~/tools/sta/bin'de, Vortex'in bekledigi yerde degil
+  EXTRA_CONFIGS     FPU'yu kapatan makro
+  tee               ciktiyi hem ekrana basar hem dosyaya kaydeder
+
+NOT: make timing sentezi bastan calistirabilir. Her kosu 3-5 dakika
+surebilir. --debug gibi bir sey EKLEME.
+
+
+--------------------------------------------------------------------
+NEYE BAKACAKSIN — "SLACK"
+--------------------------------------------------------------------
+
+SDC dosyasi varsayilan olarak 800 MHz hedefi koyuyor (1.25 ns periyot).
+STA sunu hesaplar: en uzun yol bu surede tamamlanabiliyor mu?
+
+Aradigin kelime SLACK:
+
+  slack POZITIF  ->  hedef karsilaniyor, bu kadar pay var
+  slack NEGATIF  ->  hedef karsilanmiyor, bu kadar gec kaliniyor
+
+Log'da aramak icin:
+
+  grep -i "slack" ~/sta_on.log  | tail -10
+  grep -i "slack" ~/sta_off.log | tail -10
+
+Ya da tam raporu gormek icin:
+
+  tail -60 ~/sta_on.log
+
+
+--------------------------------------------------------------------
+IKI OLASI SONUC — ikisi de degerli
+--------------------------------------------------------------------
+
+DURUM A: FPU kritik yolda
+  Kapali surumde slack belirgin sekilde iyilesir.
+  -> Hocanin iddiasi DOGRULANIR.
+  -> Elinde sayi olur: "FPU kaldirilinca kritik yol su kadar kisaliyor."
+
+DURUM B: FPU kritik yolda degil
+  Slack neredeyse ayni kalir.
+  -> Darbogaz baska yerde (bellek, onbellek, dispatch mantigi).
+  -> "Yavaslatiyor" iddiasi FREKANS anlaminda desteklenmez.
+  -> Bu da bir bulgu, ustelik beklenmedik bir cevap olabilir.
+
+Hangisi cikarsa ciksin rapora girer. "Olcmedim" demekten iyidir.
+
+
+--------------------------------------------------------------------
+FARKLI FREKANS HEDEFI DENEMEK ISTERSEN
+--------------------------------------------------------------------
+
+Varsayilan 800 MHz cok agresif olabilir; ikisi de negatif slack
+verirse karsilastirma yine gecerli ama sayilar tuhaf gorunur.
+
+Daha gercekci bir hedefle denemek icin:
+
+  make timing PREFIX=fpu_on YOSYS=/usr/bin/yosys \
+       STA=$HOME/tools/sta/bin/sta CLOCK_FREQ=200 2>&1 | tee ~/sta_on_200.log
+
+CLOCK_FREQ MHz cinsinden. FPGA'ler icin 100-300 MHz tipiktir,
+ASIC icin 800 MHz makul.
+
+ONEMLI: Iki kosuda da AYNI CLOCK_FREQ kullan, yoksa karsilastirma
+anlamsiz olur.
+
+
+--------------------------------------------------------------------
+SORUN CIKARSA
+--------------------------------------------------------------------
+
+"sta: command not found"
+  -> STA= bayragini unutmussun. Tam yol: $HOME/tools/sta/bin/sta
+
+"TOOLDIR not set"
+  -> Yanlis dizindesin. cd ~/vortex/build/hw/syn/yosys olmali,
+     kaynak agacindaki hw/syn/yosys degil.
+
+Cikti cok uzun, sonucu bulamiyorum
+  -> grep -i "slack" ~/sta_on.log | tail -10
+
+
+--------------------------------------------------------------------
+SONRA NE YAPILACAK
+--------------------------------------------------------------------
+
+Iki log'u bana yolla ya da su iki komutun ciktisini paylas:
+
+  grep -i "slack" ~/sta_on.log  | tail -10
+  grep -i "slack" ~/sta_off.log | tail -10
+
+Birlikte yorumlayip rapora eklenecek cumleyi cikaririz.

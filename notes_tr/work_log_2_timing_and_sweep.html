@@ -1,0 +1,1355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timing and Configuration — Work Log II</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:0}img{max-width:100%}</style>
+</head>
+<body>
+<style>
+  :root {
+    --paper:    #F7F6F4;
+    --surface:  #FFFFFF;
+    --raised:   #EFEDEA;
+    --ink:      #1C1A19;
+    --ink-soft: #45413E;
+    --muted:    #75706B;
+    --rule:     #DFDBD6;
+    --accent:   #7A2E3A;
+    --accent-bg:#F5EAEC;
+    --steel:    #3C5666;
+    --steel-bg: #EAEFF2;
+    --moss:     #4A6141;
+    --moss-bg:  #ECF0E9;
+    --code-bg:  #EDEBE8;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:#131211; --surface:#1B1A18; --raised:#232120; --ink:#E9E5E1;
+      --ink-soft:#BAB4AE; --muted:#8A847E; --rule:#322F2C; --accent:#D98F9C;
+      --accent-bg:#2A1D20; --steel:#92B3C6; --steel-bg:#1A2329;
+      --moss:#9DBA92; --moss-bg:#1B2318; --code-bg:#201E1C;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#131211; --surface:#1B1A18; --raised:#232120; --ink:#E9E5E1;
+    --ink-soft:#BAB4AE; --muted:#8A847E; --rule:#322F2C; --accent:#D98F9C;
+    --accent-bg:#2A1D20; --steel:#92B3C6; --steel-bg:#1A2329;
+    --moss:#9DBA92; --moss-bg:#1B2318; --code-bg:#201E1C;
+  }
+  :root[data-theme="light"] {
+    --paper:#F7F6F4; --surface:#FFFFFF; --raised:#EFEDEA; --ink:#1C1A19;
+    --ink-soft:#45413E; --muted:#75706B; --rule:#DFDBD6; --accent:#7A2E3A;
+    --accent-bg:#F5EAEC; --steel:#3C5666; --steel-bg:#EAEFF2;
+    --moss:#4A6141; --moss-bg:#ECF0E9; --code-bg:#EDEBE8;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font-family:var(--sans); font-size:17px; line-height:1.68;
+         -webkit-font-smoothing:antialiased; }
+
+  .shell { max-width:1200px; margin:0 auto; padding:0 24px 120px;
+           display:grid; grid-template-columns:1fr; gap:0; }
+  @media (min-width:1040px) { .shell { grid-template-columns:216px minmax(0,1fr); gap:60px; } }
+
+  header.mast { grid-column:1/-1; padding:60px 0 24px;
+                border-bottom:4px solid var(--accent); margin-bottom:40px; }
+  .eyebrow { font-family:var(--mono); font-size:11.5px; letter-spacing:.2em;
+             text-transform:uppercase; color:var(--accent); margin:0 0 14px; }
+  h1 { font-size:clamp(32px,5.5vw,48px); line-height:1.06; letter-spacing:-.028em;
+       font-weight:800; margin:0 0 16px; text-wrap:balance; }
+  .sub { font-size:18.5px; color:var(--ink-soft); max-width:62ch; margin:0 0 20px; }
+  .runline { display:flex; flex-wrap:wrap; gap:6px 26px; font-family:var(--mono);
+             font-size:12px; color:var(--muted); }
+
+  nav.toc { display:none; }
+  @media (min-width:1040px) {
+    nav.toc { display:block; position:sticky; top:26px; align-self:start;
+              max-height:calc(100vh - 52px); overflow-y:auto; font-size:13px;
+              line-height:1.4; padding-right:18px; border-right:1px solid var(--rule); }
+    nav.toc h4 { font-family:var(--mono); font-size:10px; letter-spacing:.16em;
+                 text-transform:uppercase; color:var(--accent); margin:18px 0 8px; }
+    nav.toc h4:first-child { margin-top:0; }
+    nav.toc a { display:block; color:var(--ink-soft); text-decoration:none; padding:3px 0; }
+    nav.toc a:hover, nav.toc a:focus-visible { color:var(--accent); }
+  }
+  main { min-width:0; }
+
+  .part { margin:74px 0 0; padding:22px 0 0; border-top:4px solid var(--accent); }
+  .part:first-child { margin-top:0; }
+  .part .pnum { font-family:var(--mono); font-size:12px; letter-spacing:.18em;
+                text-transform:uppercase; color:var(--accent); margin:0 0 6px; }
+  .part h2 { font-size:31px; font-weight:800; letter-spacing:-.02em; margin:0 0 8px;
+             text-wrap:balance; }
+  .part .pintro { color:var(--ink-soft); margin:0; }
+
+  h3 { font-size:22px; font-weight:730; letter-spacing:-.014em; margin:48px 0 4px;
+       padding-top:20px; border-top:1px solid var(--rule); text-wrap:balance; }
+  h4 { font-size:16.5px; font-weight:720; margin:26px 0 0; color:var(--ink-soft); }
+
+  p { margin:13px 0; max-width:70ch; }
+  ul,ol { margin:13px 0; padding-left:23px; max-width:68ch; }
+  li { margin:7px 0; }
+  li::marker { color:var(--accent); }
+  strong { font-weight:690; }
+  a { color:var(--accent); }
+
+  code { font-family:var(--mono); font-size:.85em; background:var(--code-bg);
+         padding:.12em .38em; border-radius:3px; word-break:break-word; }
+  pre { background:var(--code-bg); border-left:3px solid var(--accent);
+        border-radius:0 4px 4px 0; padding:14px 17px; overflow-x:auto;
+        margin:16px 0; font-size:13px; line-height:1.6; }
+  pre code { background:none; padding:0; font-size:inherit; }
+
+  .card { background:var(--surface); border:1px solid var(--rule); border-radius:6px;
+          padding:16px 20px; margin:20px 0; }
+  .bug  { background:var(--accent-bg); border-radius:6px; padding:16px 20px; margin:20px 0; }
+  .idea { background:var(--steel-bg); border-radius:6px; padding:16px 20px; margin:20px 0; }
+  .data { background:var(--moss-bg); border-radius:6px; padding:16px 20px; margin:20px 0; }
+  .card > :first-child, .bug > :first-child,
+  .idea > :first-child, .data > :first-child { margin-top:0; }
+  .card > :last-child, .bug > :last-child,
+  .idea > :last-child, .data > :last-child { margin-bottom:0; }
+  .tag { display:block; font-family:var(--mono); font-size:10.5px; letter-spacing:.15em;
+         text-transform:uppercase; margin-bottom:6px; }
+  .bug .tag { color:var(--accent); }
+  .idea .tag { color:var(--steel); }
+  .data .tag { color:var(--moss); }
+  .card .tag { color:var(--muted); }
+
+  .tw { overflow-x:auto; margin:18px 0; border:1px solid var(--rule);
+        border-radius:6px; background:var(--surface); }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th,td { padding:9px 15px; text-align:left; border-bottom:1px solid var(--rule);
+          vertical-align:top; }
+  thead th { font-family:var(--mono); font-size:11px; letter-spacing:.1em;
+             text-transform:uppercase; color:var(--muted); font-weight:500;
+             background:var(--raised); white-space:nowrap; }
+  tbody tr:last-child td { border-bottom:none; }
+  td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  td.d { color:var(--accent); font-weight:650; }
+  td.g { color:var(--moss); font-weight:650; }
+  td.m,th.m { font-family:var(--mono); font-size:12.5px; }
+  td.q { color:var(--muted); }
+  caption { caption-side:bottom; text-align:left; padding:10px 15px 12px;
+            font-size:13px; color:var(--muted); }
+
+  dl.gl { margin:18px 0; }
+  dl.gl > div { padding:14px 0; border-bottom:1px solid var(--rule); }
+  dl.gl > div:last-child { border-bottom:none; }
+  dl.gl dt { font-weight:720; color:var(--accent); margin-bottom:3px; }
+  dl.gl dd { margin:0; color:var(--ink-soft); }
+
+  footer.fin { margin-top:76px; padding-top:22px; border-top:4px solid var(--accent);
+               font-family:var(--mono); font-size:12px; color:var(--muted); }
+
+  :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="shell">
+
+<header class="mast">
+  <p class="eyebrow">Work log II · August 2026</p>
+  <h1>Timing, and the six configuration experiments</h1>
+  <p class="sub">
+    The continuation of the first work log. That one closed with two items marked
+    open — <em>timing analysis: tool installed, doable</em> and <em>multi-core
+    measurement: repeat with NUM_CORES=4</em>. This log is those two items, done,
+    plus everything they turned into.
+  </p>
+  <div class="runline">
+    <span>OpenSTA · rtlsim</span>
+    <span>6 experiments · 11 measured runs</span>
+    <span>Vortex @ e2b9745</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <h4>Part I</h4>
+  <a href="#p1">Static timing analysis</a>
+  <a href="#sta-why">Why it was needed</a>
+  <a href="#sta-run">Running it</a>
+  <a href="#sta-res">What moved</a>
+
+  <h4>Part II</h4>
+  <a href="#p2">OpenCL and MISA</a>
+
+  <h4>Part III</h4>
+  <a href="#p3">Designing the sweep</a>
+  <a href="#knobs">The six knobs</a>
+  <a href="#rules">Four rules</a>
+  <a href="#ipc">The IPC trap</a>
+
+  <h4>Part IV</h4>
+  <a href="#p4">The six experiments</a>
+  <a href="#e1">1 · warps</a>
+  <a href="#e2">2 · threads</a>
+  <a href="#e3">3 · cores</a>
+  <a href="#e4">4 · L2</a>
+  <a href="#e5">5 · clusters</a>
+  <a href="#e6">6 · socket size</a>
+
+  <h4>Part V</h4>
+  <a href="#p5">Four corrections</a>
+
+  <h4>Part VI</h4>
+  <a href="#p6">What it adds up to</a>
+  <a href="#findings">Seven findings</a>
+  <a href="#glossary">Glossary</a>
+  <a href="#open">Still open</a>
+</nav>
+
+<main>
+
+<!-- ═══════════════ PART I ═══════════════ -->
+<section class="part" id="p1">
+  <p class="pnum">Part I</p>
+  <h2>Static timing analysis — the question rtlsim could not answer</h2>
+  <p class="pintro">
+    The supervisor's claim was that the FPU <em>slows the system down</em>. Work Log
+    I could not test that. This does.
+  </p>
+</section>
+
+<h3 id="sta-why">Why a second tool was needed at all</h3>
+
+<p>
+  Work Log I ended with an honest gap. The rtlsim runs showed that removing the FPU
+  changed nothing about how many cycles a program takes — 3212 instructions and 8246
+  cycles, identical on both configurations. That looked like "removing the FPU did
+  not help."
+</p>
+
+<p>But cycle count is only half of what determines how long a program runs:</p>
+
+<pre><code>total time  =  cycle count  ×  cycle duration
+                ↑                 ↑
+           rtlsim measures    rtlsim cannot see</code></pre>
+
+<div class="idea">
+  <span class="tag">The distinction that motivates this whole part</span>
+  <p>
+    A simulator counts <strong>cycles</strong>. It has no concept of nanoseconds,
+    because RTL simulation does not know how long a gate takes to switch. Ask rtlsim
+    "did the clock get faster?" and it structurally cannot answer.
+  </p>
+  <p>
+    Cycle <em>duration</em> is set by the <strong>critical path</strong> — the
+    slowest chain of logic between two flip-flops in the whole chip. If the FPU
+    contains that chain, deleting it makes every cycle shorter, and the program
+    finishes sooner even though the cycle count is unchanged.
+  </p>
+  <p>
+    That is a static property of the netlist, not of any program run. The tool for it
+    is <strong>static timing analysis</strong>.
+  </p>
+</div>
+
+<h3 id="sta-run">Running it</h3>
+
+<p>
+  OpenSTA had already been installed during the earlier work but never used. Vortex's
+  Yosys flow has a target for it, and it reuses the netlists that were already
+  synthesised:
+</p>
+
+<pre><code>cd ~/vortex/build/hw/syn/yosys
+
+make timing PREFIX=fpu_on  2>&amp;1 | tee ~/sta_on.log
+
+make timing PREFIX=fpu_off 2>&amp;1 | tee ~/sta_off.log</code></pre>
+
+<div class="card">
+  <span class="tag">The constraint both runs were held to</span>
+  <p>
+    Identical in both logs, which is what makes the comparison legitimate:
+  </p>
+  <pre><code>CLOCK_FREQ=800            → target period 1.25 ns
+[run_synth] ABC_PERIOD=1.25 ns
+clock uncertainty         −0.025 ns
+                          ─────────
+required arrival time      1.225 ns</code></pre>
+  <p>
+    800 MHz on a 45 nm standard-cell library is a deliberately aggressive target.
+    Neither configuration meets it. That is expected and does not invalidate
+    anything — the comparison is between two runs held to the same impossible bar.
+  </p>
+</div>
+
+<h4>Reading the two numbers STA reports</h4>
+
+<dl class="gl">
+  <div>
+    <dt>WNS — worst negative slack</dt>
+    <dd>Slack is <code>required time − actual arrival time</code>. Negative means the
+    signal arrived late. WNS is the single worst path in the design; it alone sets
+    the maximum clock frequency.</dd>
+  </div>
+  <div>
+    <dt>TNS — total negative slack</dt>
+    <dd>The sum of every violating path. WNS says how bad the worst offender is; TNS
+    says how widespread the problem is. A design can have one terrible path (bad WNS,
+    small TNS) or thousands of mediocre ones.</dd>
+  </div>
+</dl>
+
+<h3 id="sta-res">What moved</h3>
+
+<div class="data">
+  <span class="tag">Measured · OpenSTA · Nangate 45 nm</span>
+  <div class="tw">
+    <table>
+      <thead>
+        <tr><th>Metric</th><th class="n">FPU on</th><th class="n">FPU off</th><th class="n">Change</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>WNS (ns)</td><td class="n">−72.345</td><td class="n">−43.266</td><td class="n g">−40.2 %</td></tr>
+        <tr><td>TNS (ns)</td><td class="n">−1 087 098</td><td class="n">−402 388</td><td class="n g">−63.0 %</td></tr>
+        <tr><td>Critical path delay (ns)</td><td class="n">73.570</td><td class="n">44.491</td><td class="n g">−39.5 %</td></tr>
+        <tr><td>Implied f<sub>max</sub> (MHz)</td><td class="n">13.6</td><td class="n">22.5</td><td class="n g">+65.4 %</td></tr>
+      </tbody>
+    </table>
+    <caption>Path delay = required arrival (1.225 ns) + |WNS|. f<sub>max</sub> = 1 / path delay.</caption>
+  </div>
+  <p>
+    <strong>The supervisor's claim is measured, and it holds.</strong> Removing the
+    FPU shortens the critical path by 39.5 %, which on this flow corresponds to a
+    65 % higher clock ceiling. The cycle count stays the same; the cycles get shorter.
+  </p>
+</div>
+
+<h4>But the interesting result is not a number</h4>
+
+<p>It is where the path <em>is</em>. With the FPU present:</p>
+
+<pre><code>Startpoint:  ...core.execute.fpu_unit.g_blocks[0].fpu_std
+             /g_fma.pe_ser/out_buf/...stream_buffer
+Endpoint:    ...core.issue.g_slices[0].issue_slice.dispatcher
+             .g_buffers[3].buffer/...fifo_queue
+             slack −72.345  (VIOLATED)</code></pre>
+
+<p>With the FPU removed:</p>
+
+<pre><code>Startpoint:  ...core.execute.lsu_unit.lane_dispatch.g_blocks[0]
+             /buf_out/...stream_buffer
+Endpoint:    ...core.issue.g_slices[0].issue_slice.dispatcher
+             .g_buffers[1].buffer/...fifo_queue
+             slack −43.266  (VIOLATED)</code></pre>
+
+<div class="idea">
+  <span class="tag">What this pair of paths says</span>
+  <p>
+    The startpoint moved from the <strong>FMA unit's serializer</strong> to the
+    <strong>load/store unit's lane dispatch</strong>. The endpoint stayed in the same
+    place — the issue dispatcher — but changed which of its buffers it lands in
+    (<code>g_buffers[3]</code> → <code>g_buffers[1]</code>, the FPU's dispatch slot
+    disappearing along with the FPU).
+  </p>
+  <p>
+    This is what "the FPU was the bottleneck" looks like in evidence form. It is not
+    an inference from a smaller number; the tool names the module. And it also names
+    <strong>what becomes the bottleneck next</strong> — the LSU. Any further timing
+    work on this design starts there.
+  </p>
+</div>
+
+<div class="card">
+  <span class="tag">A control that came for free</span>
+  <p>
+    Both logs contain a second reported path, from the D-cache bypass arbiter out to
+    the <code>mem_req_addr</code> port. Its startpoint string is
+    <strong>character-for-character identical</strong> in the two runs.
+  </p>
+  <p>
+    A path that should not have changed did not change. That is a small piece of
+    evidence that the two synthesis runs really did differ only in the FPU, and not
+    in some flow setting that drifted between them.
+  </p>
+</div>
+
+<div class="bug">
+  <span class="tag">The limit of this measurement — state it before being asked</span>
+  <p>
+    These are <strong>post-synthesis, pre-place-and-route</strong> numbers with an
+    <em>ideal</em> clock network (the logs say <code>clock network delay (ideal)</code>)
+    and no wire load model. Real silicon adds routing delay, clock skew and jitter.
+  </p>
+  <p>
+    So <strong>13.6 MHz and 22.5 MHz are not a prediction of achievable frequency.</strong>
+    They are two numbers produced by the same flow under the same constraint. The
+    <em>ratio</em> is the result; the absolute values are an artifact of an
+    unrealistic target and an unrouted netlist.
+  </p>
+  <p>
+    Reporting the ratio and flagging the absolute values is more defensible than
+    quoting a headline f<sub>max</sub> that would not survive the first question about it.
+  </p>
+</div>
+
+<h4>The full evidence chain, now complete</h4>
+
+<div class="tw">
+  <table>
+    <thead><tr><th>Layer</th><th>Tool</th><th>What it establishes</th></tr></thead>
+    <tbody>
+      <tr><td>Source</td><td class="m">verilator -E</td><td>The instantiation text is not emitted at all</td></tr>
+      <tr><td>Netlist</td><td class="m">module diff</td><td>423 → 344 definitions, 10 names gone</td></tr>
+      <tr><td>Area</td><td class="m">Yosys stat</td><td>1 254 759 → 496 408 µm² &nbsp;(−60.4 %)</td></tr>
+      <tr><td>Timing</td><td class="m">OpenSTA</td><td>WNS −72.345 → −43.266 ns, path FMA → LSU</td></tr>
+      <tr><td>Function</td><td class="m">rtlsim</td><td>Integer workloads still pass, identical counters</td></tr>
+    </tbody>
+  </table>
+  <caption>Each layer answers a question the one above it cannot. Dropping any of them leaves an obvious hole for a reviewer to find.</caption>
+</div>
+
+<!-- ═══════════════ PART II ═══════════════ -->
+<section class="part" id="p2">
+  <p class="pnum">Part II</p>
+  <h2>The OpenCL path and the MISA register</h2>
+  <p class="pintro">
+    Moving from the small regression tests to real OpenCL kernels, and a detour into
+    the register that tells software what the hardware has.
+  </p>
+</section>
+
+<p>
+  The configuration sweep needed workloads with real parallel structure — work groups,
+  many work items, memory pressure. The regression tests are too small. So the target
+  moved from <code>tests/regression/</code> to <code>tests/opencl/</code>.
+</p>
+
+<p>
+  The first attempt was to run an OpenCL kernel on the FPU-less configuration, and it
+  reproduced the deadlock from Work Log I:
+</p>
+
+<pre><code>%Error: VX_scoreboard.sv:228: Assertion failed
+timeout: wid=1, PC=0x80000098, tmask=0001, cycles=100000, inuse=0000</code></pre>
+
+<h4>What MISA is</h4>
+
+<p>
+  <code>misa</code> is a standard RISC-V control and status register. It is the
+  processor's self-description: each bit stands for one ISA extension letter, and
+  reading it tells software what this particular chip can do.
+</p>
+
+<div class="tw">
+  <table>
+    <thead><tr><th class="n">Bit</th><th>Letter</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td class="n">0</td><td class="m">A</td><td>Atomics</td></tr>
+      <tr><td class="n">2</td><td class="m">C</td><td>Compressed instructions</td></tr>
+      <tr><td class="n">3</td><td class="m">D</td><td>Double-precision float</td></tr>
+      <tr><td class="n">5</td><td class="m">F</td><td><strong>Single-precision float</strong></td></tr>
+      <tr><td class="n">8</td><td class="m">I</td><td>Base integer</td></tr>
+      <tr><td class="n">12</td><td class="m">M</td><td>Integer multiply/divide</td></tr>
+      <tr><td class="n">20</td><td class="m">U</td><td>User mode</td></tr>
+      <tr><td class="n">23</td><td class="m">X</td><td>Non-standard extensions present</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p>In Vortex the value is not hand-written; it is derived — <code>VX_config.toml:363</code>:</p>
+
+<pre><code>VX_CFG_MISA_STD = ($VX_CFG_EXT_A_ENABLED &lt;&lt; 0)
+                | ($VX_CFG_EXT_C_ENABLED &lt;&lt; 2)
+                | ($VX_CFG_EXT_D_ENABLED &lt;&lt; 3)
+                | ($VX_CFG_EXT_F_ENABLED &lt;&lt; 5)     ← the FPU switch reaches here
+                | (1 &lt;&lt; 8) | ($VX_CFG_EXT_M_ENABLED &lt;&lt; 12)
+                | (1 &lt;&lt; 20) | (1 &lt;&lt; 23)</code></pre>
+
+<p>So on the default XLEN=64 build the arithmetic works out to:</p>
+
+<pre><code>  I  (1 &lt;&lt; 8)   =        256
+  M  (1 &lt;&lt; 12)  =       4096
+  U  (1 &lt;&lt; 20)  =  1 048 576
+  X  (1 &lt;&lt; 23)  =  8 388 608
+                   ─────────
+                   9 441 536
+  D  (1 &lt;&lt; 3)   =          8   →  9 441 544     F disabled
+  F  (1 &lt;&lt; 5)   =         32   →  9 441 576     F enabled</code></pre>
+
+<p>
+  The two configurations therefore differ by exactly <strong>32</strong> in a single
+  register. That difference is the whole "MISA trick": overriding
+  <code>VX_CFG_MISA_STD</code> on the command line decouples what the hardware
+  <em>is</em> from what it <em>says it is</em>.
+</p>
+
+<h4>Who actually reads it</h4>
+
+<div class="tw">
+  <table>
+    <thead><tr><th>Side</th><th class="m">Location</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>Hardware</td><td class="m">VX_csr_data.sv:202</td><td>Serves the value when a kernel reads the <code>misa</code> CSR</td></tr>
+      <tr><td>Control plane</td><td class="m">VX_cp_axil_regfile.sv:134</td><td>Exposes it to the host over AXI-Lite</td></tr>
+      <tr><td>Runtime</td><td class="m">perf.cpp:274</td><td><code>fpu_en = (isa_flags &amp; VX_ISA_STD_F)</code> — decides whether to print FPU counters</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="bug">
+  <span class="tag">A claim worth being careful about</span>
+  <p>
+    It is tempting to say "MISA is why the float kernel deadlocks — the software
+    checks it and emits FP instructions." <strong>That is not supported by the
+    code.</strong>
+  </p>
+  <p>
+    Searching the runtime for consumers of the F bit turns up exactly one:
+    <code>perf.cpp:274</code>, which uses it to decide whether to display FPU
+    performance counters. Nothing in the build path queries MISA to decide what
+    instructions to generate.
+  </p>
+  <p>
+    The deadlock has a simpler cause, already established in Work Log I: the kernel
+    binary was <strong>compiled</strong> with <code>-march=…f -mabi=…f</code>, so it
+    contains <code>flw</code> and friends regardless of what any register advertises.
+    A CSR cannot retroactively change a compiled binary.
+  </p>
+  <p>
+    <strong>What the override is genuinely good for:</strong> making the reported
+    device capabilities match reality. Leaving MISA claiming F on hardware that has
+    no FPU means the runtime prints FPU counters for a unit that does not exist —
+    misleading in exactly the measurements this project is about.
+  </p>
+</div>
+
+<div class="idea">
+  <span class="tag">The rule that comes out of it</span>
+  <p>
+    Removing a hardware feature is a <strong>three-sided</strong> change, and all
+    three must move together:
+  </p>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Side</th><th class="m">What changes</th></tr></thead>
+      <tbody>
+        <tr><td>Hardware</td><td class="m">-DVX_CFG_EXT_F_DISABLE</td></tr>
+        <tr><td>Advertisement</td><td class="m">-DVX_CFG_MISA_STD=9441544</td></tr>
+        <tr><td>Software</td><td class="m">-march=rv64im -mabi=lp64</td></tr>
+      </tbody>
+    </table>
+    <caption>Work Log I found the third one; this log adds the second. Change only the first and the system deadlocks silently.</caption>
+  </div>
+</div>
+
+<!-- ═══════════════ PART III ═══════════════ -->
+<section class="part" id="p3">
+  <p class="pnum">Part III</p>
+  <h2>Designing the configuration sweep</h2>
+  <p class="pintro">
+    The next request: <em>"vary threads, warps and cores with blackbox and examine."</em>
+    Before running anything, working out what each knob touches.
+  </p>
+</section>
+
+<p>
+  Turning knobs and recording numbers is easy. Producing numbers that mean something
+  requires knowing which layer of the hardware each knob reaches. Verified against
+  the RTL rather than assumed:
+</p>
+
+<pre><code>Vortex.sv       → VX_cluster × NUM_CLUSTERS      top level, L3 lives here
+  VX_cluster.sv → VX_socket  × NUM_SOCKETS       L2 lives here
+                                 = NUM_CORES / SOCKET_SIZE
+    VX_socket.sv → VX_core   × SOCKET_SIZE       cores here share L1 I$/D$
+      VX_core.sv → NUM_WARPS instruction streams
+                   NUM_THREADS SIMD lanes</code></pre>
+
+<div class="bug">
+  <span class="tag">The trap in the very first flag</span>
+  <p>
+    <code>--cores</code> is <strong>per cluster</strong>, not a total. The real total
+    is <code>NUM_CLUSTERS × NUM_CORES</code>, so <code>--clusters=2 --cores=4</code>
+    builds <strong>eight</strong> cores.
+  </p>
+  <p>
+    Every results table in this log therefore carries an explicit total column. A
+    scaling-efficiency figure computed against the wrong core count is wrong by a
+    factor of two and looks perfectly plausible.
+  </p>
+</div>
+
+<h3 id="knobs">The six knobs</h3>
+
+<div class="tw">
+  <table>
+    <thead>
+      <tr><th class="m">Flag</th><th>Layer</th><th>What it does</th><th>Hardware cost</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="m">--threads=N</td><td>inside a core</td><td>SIMD width — ALU/LSU/FPU lanes</td><td><strong>high</strong></td></tr>
+      <tr><td class="m">--warps=N</td><td>inside a core</td><td>Concurrent independent instruction streams</td><td>low</td></tr>
+      <tr><td class="m">--cores=N</td><td>inside a cluster</td><td>Core replication, per cluster</td><td><strong>very high</strong></td></tr>
+      <tr><td class="m">--clusters=N</td><td>top</td><td>Cluster replication</td><td><strong>highest</strong></td></tr>
+      <tr><td class="m">--l2cache</td><td>inside a cluster</td><td>Cache shared between sockets</td><td>medium (memory)</td></tr>
+      <tr><td class="m">SOCKET_SIZE</td><td>inside a cluster</td><td>How many cores share one L1 — <em>no flag exists</em></td><td>negative (sharing)</td></tr>
+    </tbody>
+  </table>
+  <caption>The last row has no blackbox flag. It is passed as a raw macro instead: CONFIGS="-DVX_CFG_SOCKET_SIZE=2" — blackbox preserves an externally supplied CONFIGS variable.</caption>
+</div>
+
+<h3 id="rules">Four rules the sweep was run under</h3>
+
+<h4>1 · One variable at a time</h4>
+<p>
+  Changing warps and threads together and observing that cycles dropped answers
+  nothing — the cause is unattributable and the run is wasted, at roughly eight
+  minutes per rtlsim invocation.
+</p>
+
+<h4>2 · A shared reference point</h4>
+<p>
+  Two sweeps must contain one configuration in common, and it must produce the same
+  numbers in both. When it does not, something drifted — a stale build, a different
+  argument, a forgotten macro. This is the only cheap check available.
+</p>
+
+<h4>3 · Two workloads of opposite character</h4>
+<p>
+  <code>opencl/bfs</code> is integer, memory- and branch-heavy — plenty of stalling
+  for warps to hide. <code>opencl/sgemm</code> is float and compute-dense with
+  independent work items. A trend seen in only one of them is a property of that
+  kernel, not of the hardware.
+</p>
+
+<h4>4 · Can this workload even measure this axis?</h4>
+<p>
+  This rule was not in the plan. It was learned mid-sweep, at the cost of one wasted
+  scan, and it is the most useful thing in this section. Before assigning a workload
+  to an axis, check that it exercises it:
+</p>
+
+<pre><code>grep -n "local_work_size\|local_size\[" ~/vortex/tests/opencl/*/main.cc</code></pre>
+
+<div class="tw">
+  <table>
+    <thead><tr><th>Application</th><th class="m">Work group</th><th>Can it measure the thread axis?</th></tr></thead>
+    <tbody>
+      <tr><td class="m">sgemm</td><td class="m">{1, 1}</td><td><strong>No</strong> — one work item per group, so one lane per warp</td></tr>
+      <tr><td class="m">vecadd, saxpy</td><td class="m">{1}</td><td><strong>No</strong> — same problem</td></tr>
+      <tr><td class="m">sgemm2</td><td class="m">{4, 4} = 16</td><td><strong>Yes</strong> — a real tiled kernel using <code>__local</code> memory</td></tr>
+    </tbody>
+  </table>
+  <caption>The observable consequence is simt_util. In every sgemm run it reads 1.0 (25 %) with divergent=0 — three quarters of the lanes idle, and not because of branching.</caption>
+</div>
+
+<h3 id="ipc">The IPC trap</h3>
+
+<p>
+  The request was specifically to examine IPC, which makes this worth stating
+  carefully. IPC is <code>instrs ÷ cycles</code>. Widening the SIMD lanes reduces
+  <em>both</em>, so IPC moves for reasons that have nothing to do with whether the
+  design got faster.
+</p>
+
+<div class="data">
+  <span class="tag">Measured · sgemm2, warps=4, n=128</span>
+  <div class="tw">
+    <table>
+      <thead><tr><th></th><th class="n">threads = 4</th><th class="n">threads = 8</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td>instrs</td><td class="n">7 815 648</td><td class="n">3 908 064</td><td>halved exactly</td></tr>
+        <tr><td>cycles</td><td class="n">30 449 559</td><td class="n">30 337 510</td><td class="q">−0.4 % — unchanged</td></tr>
+        <tr><td>IPC</td><td class="n">0.257</td><td class="n">0.129</td><td><strong>halved exactly</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    IPC halved. Did the design become twice as bad? <strong>Nothing changed at all.</strong>
+    The elapsed time is the same.
+  </p>
+</div>
+
+<div class="idea">
+  <span class="tag">How to tell an honest IPC from a misleading one</span>
+  <p>
+    IPC is not always a liar. In the core sweep it went from 0.369 to 1.452 and there
+    really was a 3.94× speedup.
+  </p>
+  <p>
+    The discriminator is <code>instrs</code>. On the core axis it stayed fixed at
+    19.87 M across all three runs — the work was divided, not reduced, so IPC tracked
+    real progress. On the thread axis it halved, and IPC tracked the denominator
+    instead.
+  </p>
+  <p>
+    <strong>Record all three numbers, always, and compare on <code>cycles</code>.</strong>
+    Reporting IPC alone is how a design decision gets made backwards.
+  </p>
+</div>
+
+<!-- ═══════════════ PART IV ═══════════════ -->
+<section class="part" id="p4">
+  <p class="pnum">Part IV</p>
+  <h2>The six experiments</h2>
+  <p class="pintro">
+    All on rtlsim, as requested. Roughly eight minutes per run; eleven runs produced
+    data and two failed to launch, which turned out to be informative in itself.
+  </p>
+</section>
+
+<h3 id="e1">Experiment 1 · warps — where does latency hiding stop paying?</h3>
+
+<p>
+  A warp is an independent instruction stream. When one stalls on memory the
+  scheduler runs another, so cycles that would have been idle get filled. Adding
+  warps costs almost no area — a register file slice and some scheduler state. The
+  question is where the benefit stops.
+</p>
+
+<pre><code>cd ~/vortex/build
+
+for W in 4 8 16; do
+  echo "##### WARPS=$W #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                   --threads=4 --warps=$W --perf=1 2&gt;&amp;1 | grep -E "PERF:"
+done 2&gt;&amp;1 | tee ~/sw_warps.log</code></pre>
+
+<div class="bug">
+  <span class="tag">The sweep started at 1 and produced nothing</span>
+  <p>The first attempt used <code>1 2 4 8</code>. The first two runs returned:</p>
+  <pre><code>PERF: instrs=0, cycles=0, IPC=0.000</code></pre>
+  <p>
+    The cause is in the application, not the hardware:
+    <code>tests/opencl/bfs/main.cc:18</code> pins
+    <code>MAX_THREADS_PER_BLOCK 16</code>. The capacity a device can offer one work
+    group is <code>NUM_WARPS × NUM_THREADS</code> — at <code>threads=4</code> that is
+    4 and 8 for the first two points. Both below 16, so the kernel
+    <strong>never launched</strong>.
+  </p>
+  <p>
+    <strong>What made this expensive:</strong> <code>grep -E "PERF:"</code> filtered
+    out the OpenCL error message that would have said so immediately. Sixteen minutes
+    of runtime produced two rows of zeros and no explanation.
+  </p>
+  <p>
+    <code>instrs=0</code> means <em>did not run</em>, never <em>ran slowly</em>. On
+    seeing it, drop the grep and run one configuration bare.
+  </p>
+</div>
+
+<div class="data">
+  <span class="tag">Measured · opencl/bfs, threads=4</span>
+  <div class="tw">
+    <table>
+      <thead>
+        <tr><th class="n">warps</th><th class="n">instrs</th><th class="n">cycles</th><th class="n">speedup</th><th class="n">IPC</th><th class="n">idle</th><th class="n">scrb</th><th class="n">load_lat</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="n">4</td><td class="n">1 207 643</td><td class="n">4 102 924</td><td class="n">1.00×</td><td class="n">0.294</td><td class="n">71 %</td><td class="n">33 %</td><td class="n">11.91</td></tr>
+        <tr><td class="n">8</td><td class="n">1 215 323</td><td class="n">2 347 744</td><td class="n g">1.748×</td><td class="n">0.518</td><td class="n">49 %</td><td class="n">79 %</td><td class="n">16.78</td></tr>
+        <tr><td class="n">16</td><td class="n">1 230 683</td><td class="n">2 043 744</td><td class="n">2.008×</td><td class="n">0.602</td><td class="n">40 %</td><td class="n">96 %</td><td class="n">22.61</td></tr>
+      </tbody>
+    </table>
+    <caption>simt_util held at 3.2 (80 %) in all three runs — the thread axis was untouched, so lane utilisation could not move. Confirmation that the axes are independent.</caption>
+  </div>
+</div>
+
+<h4>The saturation point</h4>
+
+<p>Each step doubles the hardware. The returns do not keep up:</p>
+
+<pre><code>4 → 8    +74.8 %
+8 → 16   +14.9 %</code></pre>
+
+<p>
+  The explanation is in the <code>scrb</code> column — the fraction of cycles lost to
+  scoreboard stalls, meaning an instruction is waiting on a register another
+  instruction has not yet written. It climbs <strong>33 % → 79 % → 96 %</strong>.
+</p>
+
+<p>
+  At 96 % the machine is already waiting on dependencies almost every cycle. A
+  seventeenth warp does not find idle issue slots to fill; it joins the queue.
+</p>
+
+<div class="idea">
+  <span class="tag">A distinction the load_lat column makes visible</span>
+  <p>
+    <code>load_lat</code> rises 11.91 → 16.78 → 22.61 across the same three runs.
+    Read alone, that says memory got worse.
+  </p>
+  <p>
+    It did not. Warps <strong>hide</strong> latency, they do not shorten it — and by
+    keeping more requests in flight they lengthen it. The benefit lasts only while
+    the hiding outpaces the lengthening, and at 16 warps it no longer does.
+  </p>
+  <p>
+    <strong>Conclusion for this workload: 8 warps.</strong> The extra 14.9 % does not
+    justify doubling the register file and warp state.
+  </p>
+</div>
+
+<h3 id="e2">Experiment 2 · threads — the widest lanes were not the fastest</h3>
+
+<p>
+  A thread is a SIMD lane. Doubling the lanes lets one instruction operate on twice
+  as much data, so the same work should finish in fewer instructions — and the
+  instruction count dropping is exactly what distinguishes this axis from the warp
+  axis.
+</p>
+
+<pre><code>for T in 1 2 4 8; do
+  echo "##### THREADS=$T #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm2 \
+                   --warps=4 --threads=$T --args="-n128" --perf=1 2&gt;&amp;1 | grep -E "PERF:"
+done 2&gt;&amp;1 | tee ~/sw_threads.log</code></pre>
+
+<p>
+  <code>sgemm2</code> rather than <code>sgemm</code>, for the reason given under rule
+  4. Its work group is <code>{TILE_SIZE, TILE_SIZE}</code> with
+  <code>TILE_SIZE=4</code> (<code>common.h:4</code>) — sixteen work items, enough to
+  fill four warps of four lanes. The matrix size must be a multiple of the tile
+  (<code>main.cc:173</code>), so 128 is valid.
+</p>
+
+<div class="card">
+  <span class="tag">The same launch failure, on the other axis</span>
+  <p>
+    <code>T=1</code> and <code>T=2</code> returned zeros, for the identical reason as
+    experiment 1: capacity <code>4 × 1 = 4</code> and <code>4 × 2 = 8</code>, both
+    below the 16 the work group needs. Two valid points remain, 4 and 8.
+  </p>
+  <p>
+    The symmetry is worth noting — two different applications, two different axes,
+    the same threshold of 16. That is the product <code>warps × threads</code>
+    behaving exactly as the model predicts.
+  </p>
+</div>
+
+<div class="data">
+  <span class="tag">Measured · opencl/sgemm2 -n128, warps=4</span>
+  <div class="tw">
+    <table>
+      <thead>
+        <tr><th class="n">threads</th><th class="n">instrs</th><th class="n">cycles</th><th class="n">IPC</th><th class="n">simt_util</th><th class="n">loads</th><th class="n">load_lat</th><th class="n">idle</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="n">4</td><td class="n">7 815 648</td><td class="n">30 449 559</td><td class="n">0.257</td><td class="n">4.0 (100 %)</td><td class="n">7 831 696</td><td class="n">24.62</td><td class="n">74 %</td></tr>
+        <tr><td class="n">8</td><td class="n">3 908 064</td><td class="n">30 337 510</td><td class="n">0.129</td><td class="n">8.0 (100 %)</td><td class="n">7 831 840</td><td class="n">48.10</td><td class="n">87 %</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h4>The SIMD hardware worked perfectly</h4>
+
+<p>
+  Every indicator of lane utilisation is ideal. <code>simt_util</code> reads 100 % in
+  both runs — not one masked lane. <code>instrs</code> halved to a ratio of 1.99987.
+  Branch count halved too, 950 344 → 475 208. The application choice was correct and
+  the hardware did precisely what it was built to do.
+</p>
+
+<h4>And the elapsed time did not move</h4>
+
+<p>
+  30 449 559 → 30 337 510 cycles. <strong>0.4 %.</strong> The answer is in the
+  <code>loads</code> column, and it looks wrong at first glance:
+</p>
+
+<pre><code>7 831 696  →  7 831 840        (identical)</code></pre>
+
+<p>
+  The counter records <strong>lane requests</strong>, not instructions. The number of
+  load instructions did halve — but each one now issues eight lane requests instead
+  of four. The memory system sees exactly the same traffic it saw before.
+</p>
+
+<p>
+  And that traffic was already saturated. The signature is
+  <code>load_lat</code>: 24.62 → <strong>48.10</strong>, very nearly doubled. The
+  queue got longer; the service rate did not change. <code>idle</code> rose 74 % →
+  87 % for the same reason — fewer instructions to issue, the same waiting.
+</p>
+
+<div class="data">
+  <span class="tag">The cost side — Yosys, Nangate 45 nm, only NUM_THREADS changed</span>
+  <pre><code>cd ~/vortex/build/hw/syn/yosys
+make techmap PREFIX=t8 EXTRA_CONFIGS=-DVX_CFG_NUM_THREADS=8</code></pre>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Metric</th><th class="n">threads=4</th><th class="n">threads=8</th><th class="n">Change</th></tr></thead>
+      <tbody>
+        <tr><td>Chip area (µm²)</td><td class="n">1 254 759</td><td class="n">2 265 566</td><td class="n d">+80.6 %</td></tr>
+        <tr><td>Flip-flops</td><td class="n">106 900</td><td class="n">181 667</td><td class="n d">+70.0 %</td></tr>
+        <tr><td>SRAM (µm²)</td><td class="n">58 842</td><td class="n">67 466</td><td class="n d">+14.7 %</td></tr>
+      </tbody>
+    </table>
+    <caption>Doubling the SIMD width grew the area by 80 %, not 100 %. Fetch, decode, the scheduler, the scoreboard and the CSR unit stay single-copy and now serve eight lanes — which is the entire reason SIMD exists. SRAM grew least because the register file widened while the caches did not.</caption>
+  </div>
+  <p style="font-family:var(--mono); font-size:15px; text-align:center; padding:6px 0;">
+    +80.6 % area &nbsp;→&nbsp; +0.4 % performance
+  </p>
+</div>
+
+<div class="bug">
+  <span class="tag">The sentence to get right in the report</span>
+  <p>
+    This result does <strong>not</strong> say "SIMD does not work." <code>simt_util =
+    100 %</code> says it worked.
+  </p>
+  <p>
+    It says: <strong>this kernel at this size cannot feed the lanes.</strong>
+    <code>sgemm2</code> at n=128 is memory-bound; the execution units were never the
+    limit. Widening the datapath is the wrong intervention for that bottleneck — a
+    wider pipe on the same tap.
+  </p>
+  <p>
+    Spending the same transistors on the core axis instead buys a 3.94× speedup at
+    98.5 % efficiency. Same silicon, different answer.
+  </p>
+</div>
+
+<h3 id="e3">Experiment 3 · cores — scaling efficiency</h3>
+
+<p>
+  This is the question GPU design actually turns on. Two cores should halve the
+  cycles; they never quite do, because memory is shared. The gap has a name:
+</p>
+
+<pre><code>efficiency  =  cycles(1 core)  ÷  cycles(N cores)  ÷  N</code></pre>
+
+<pre><code>for C in 1 2 4; do
+  echo "##### CORES=$C #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                   --cores=$C --args="-n128" --perf=1 2&gt;&amp;1 | grep -E "PERF:"
+done 2&gt;&amp;1 | tee ~/sw_cores.log</code></pre>
+
+<div class="data">
+  <span class="tag">Measured · opencl/sgemm -n128, warps=4, threads=4</span>
+  <div class="tw">
+    <table>
+      <thead>
+        <tr><th class="n">cores</th><th class="n">instrs</th><th class="n">cycles</th><th class="n">speedup</th><th class="n">efficiency</th><th class="n">IPC</th><th class="n">load_lat</th><th class="n">idle</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="n">1</td><td class="n">19 874 272</td><td class="n">53 925 999</td><td class="n">1.00×</td><td class="n">—</td><td class="n">0.369</td><td class="n">17.39</td><td class="n">63 %</td></tr>
+        <tr><td class="n">2</td><td class="n">19 874 752</td><td class="n">26 978 742</td><td class="n">1.999×</td><td class="n g">99.9 %</td><td class="n">0.737</td><td class="n">20.26</td><td class="n">63 %</td></tr>
+        <tr><td class="n">4</td><td class="n">19 875 712</td><td class="n">13 684 887</td><td class="n">3.941×</td><td class="n g">98.5 %</td><td class="n">1.452</td><td class="n">23.31</td><td class="n">64 %</td></tr>
+      </tbody>
+    </table>
+    <caption>instrs varies by 0.007 % across the three runs — the work is being divided, not duplicated. Had it grown with core count, the parallelisation would have been adding overhead rather than sharing work.</caption>
+  </div>
+</div>
+
+<p>
+  <strong>98.5 % at four cores is close to the theoretical ceiling.</strong> The
+  reason it is so high is the same property that ruined this application for the
+  thread axis: <code>local_work_size = {1,1}</code> makes every work item
+  independent, so there is nothing to synchronise and nothing to share.
+</p>
+
+<p>
+  <code>load_lat</code> rose 34 % from one core to four, so contention is real. It
+  did not reach the bottom line because <code>idle</code> sits at 63 % — the extra
+  latency fitted inside slack that was already there.
+</p>
+
+<h3 id="e4">Experiment 4 · L2 — a shorter latency that bought nothing</h3>
+
+<p>
+  Cache experiments are always paired: the same core count, once with and once
+  without. L2 joins the sockets inside a cluster, so it needs more than one core to
+  be meaningful at all.
+</p>
+
+<pre><code>./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                 --cores=4 --args="-n128" --l2cache --perf=1 2&gt;&amp;1 | grep PERF:</code></pre>
+
+<div class="data">
+  <span class="tag">Measured · 4 cores, with and without L2</span>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Metric</th><th class="n">no L2</th><th class="n">L2</th><th class="n">Change</th></tr></thead>
+      <tbody>
+        <tr><td>cycles</td><td class="n">13 684 887</td><td class="n">13 497 674</td><td class="n">−1.4 %</td></tr>
+        <tr><td>load_lat</td><td class="n">23.31</td><td class="n">15.77</td><td class="n g">−32.3 %</td></tr>
+        <tr><td>IPC</td><td class="n">1.452</td><td class="n">1.473</td><td class="n">+1.4 %</td></tr>
+        <tr><td>scoreboard stall</td><td class="n">8 %</td><td class="n">6 %</td><td class="n">−2 pts</td></tr>
+        <tr><td>efficiency</td><td class="n">98.5 %</td><td class="n">99.9 %</td><td class="n g">+1.4 pts</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    L2 cut memory latency by a third and delivered 1.4 % of elapsed time.
+  </p>
+</div>
+
+<div class="idea">
+  <span class="tag">Why a third less latency is worth almost nothing here</span>
+  <p>
+    Because <code>idle</code> is 63 %. The latency was already hidden — the warps had
+    other work during the wait. Shortening a wait nobody was actually waiting on does
+    not show up in the total.
+  </p>
+  <p>
+    This is a genuinely useful negative result to hold onto: <strong>a latency
+    improvement only converts into a time improvement if something was stalled on
+    it.</strong> The same L2 in a latency-bound workload would look completely
+    different.
+  </p>
+</div>
+
+<h3 id="e5">Experiment 5 · clusters — same budget, different shape</h3>
+
+<p>
+  Four cores can be arranged as one cluster of four or two clusters of two. Identical
+  compute; different memory topology. This was the experiment whose answer could not
+  be guessed in advance — which is what makes it worth running.
+</p>
+
+<pre><code># A: one cluster, four cores       (already measured in experiment 3)
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                 --cores=4 --args="-n128" --perf=1 2&gt;&amp;1 | grep PERF:
+
+# B: two clusters, two cores each  — still four in total
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                 --clusters=2 --cores=2 --args="-n128" --perf=1 2&gt;&amp;1 | grep PERF:</code></pre>
+
+<div class="data">
+  <span class="tag">Measured · four cores, two arrangements</span>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Arrangement</th><th class="n">cycles</th><th class="n">IPC</th><th class="n">load_lat</th><th class="n">ifetch_lat</th><th class="n">scrb</th></tr></thead>
+      <tbody>
+        <tr><td>1 cluster × 4 cores</td><td class="n">13 684 887</td><td class="n">1.452</td><td class="n">23.31</td><td class="n">4.01</td><td class="n">8 %</td></tr>
+        <tr><td>2 clusters × 2 cores</td><td class="n">13 684 617</td><td class="n">1.452</td><td class="n">23.78</td><td class="n">4.01</td><td class="n">9 %</td></tr>
+      </tbody>
+    </table>
+    <caption>A difference of 270 cycles — 0.002 %. That is noise, not a result. load_lat is 0.47 cycles worse in the split arrangement.</caption>
+  </div>
+</div>
+
+<div class="bug">
+  <span class="tag">The prediction was wrong, and the reason is instructive</span>
+  <p>
+    The expectation going in was that splitting into two clusters would <em>win</em>:
+    two independent memory paths, contention spread across them. Experiment 6 had
+    just shown that forced sharing hurts, so reducing sharing should help.
+  </p>
+  <p>
+    It did not, because <strong>L2 was not enabled.</strong> In Vortex the cluster is
+    the level that <em>owns</em> the L2. With no L2 instantiated, a cluster boundary
+    is just one more arbitration hop — it grants no sharing and provides no
+    isolation. That extra hop is the 0.47 cycles.
+  </p>
+  <p>
+    <strong>The correct conclusion is about the experiment, not the hardware:</strong>
+    the cluster axis cannot be measured on its own. Constructed properly it becomes a
+    real question — one large L2, or two small ones? — with Work Log II's experiment 4
+    row (13 497 674 cycles) as the comparison:
+  </p>
+  <pre><code>./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                 --clusters=2 --cores=2 --l2cache \
+                 --args="-n128" --perf=1 2&gt;&amp;1 | grep PERF:</code></pre>
+</div>
+
+<h3 id="e6">Experiment 6 · socket size — the only change that made things worse</h3>
+
+<p>
+  <code>SOCKET_SIZE</code> sets how many cores share one L1 instruction and data
+  cache. It has no blackbox flag, so it goes in as a macro:
+</p>
+
+<pre><code>CONFIGS="-DVX_CFG_SOCKET_SIZE=2" \
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                   --cores=4 --args="-n128" --perf=1 2&gt;&amp;1 | grep PERF:</code></pre>
+
+<p>What that macro actually changes, from <code>VX_config.toml:195-196</code>:</p>
+
+<pre><code>VX_CFG_NUM_ICACHES = up($VX_CFG_SOCKET_SIZE / 4)   per socket
+VX_CFG_NUM_DCACHES = up($VX_CFG_SOCKET_SIZE / 4)</code></pre>
+
+<div class="tw">
+  <table>
+    <thead><tr><th class="m">SOCKET_SIZE</th><th class="n">sockets</th><th class="n">L1 per socket</th><th class="n">total L1</th><th>cores per L1</th></tr></thead>
+    <tbody>
+      <tr><td class="m">1 (default)</td><td class="n">4</td><td class="n">1</td><td class="n">4</td><td>1 : 1</td></tr>
+      <tr><td class="m">2</td><td class="n">2</td><td class="n">1</td><td class="n">2</td><td>1 : 2</td></tr>
+    </tbody>
+  </table>
+  <caption>NUM_SOCKETS = NUM_CORES / SOCKET_SIZE, from VX_gpu_pkg.sv:144. Four cores that each had their own L1 now share one between every two.</caption>
+</div>
+
+<div class="data">
+  <span class="tag">Measured · 4 cores, SOCKET_SIZE 1 vs 2</span>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Metric</th><th class="n">skt=1</th><th class="n">skt=2</th><th class="n">Change</th></tr></thead>
+      <tbody>
+        <tr><td>cycles</td><td class="n">13 684 887</td><td class="n">16 138 209</td><td class="n d">+17.9 % slower</td></tr>
+        <tr><td>ifetch_lat</td><td class="n">4.01</td><td class="n">6.01</td><td class="n d">+50.0 %</td></tr>
+        <tr><td>load_lat</td><td class="n">23.31</td><td class="n">25.33</td><td class="n d">+8.7 %</td></tr>
+        <tr><td>IPC</td><td class="n">1.452</td><td class="n">1.232</td><td class="n d">−15.2 %</td></tr>
+        <tr><td>efficiency</td><td class="n">98.5 %</td><td class="n">83.5 %</td><td class="n d">−15 pts</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h4>Why instruction fetch suffered far more than loads</h4>
+
+<p>
+  Both went through the same halving of cache count, but <code>ifetch_lat</code> rose
+  50 % against <code>load_lat</code>'s 8.7 %. The reason is duty cycle: instruction
+  fetch happens on essentially <strong>every</strong> cycle, whereas loads are 23 %
+  of the instruction mix. Contention scales with how often the resource is asked for.
+</p>
+
+<div class="idea">
+  <span class="tag">Experiments 4 and 6 belong in one sentence</span>
+  <p>
+    Adding a shared resource gained 1.4 %. Forcing an existing private resource to be
+    shared cost 17.9 %. Both point the same way:
+  </p>
+  <p>
+    <strong>In this workload the cores do not share data.</strong> Each one should
+    keep its own cache. And the root cause is the same
+    <code>local_work_size = {1,1}</code> that made the work items independent — which
+    is also why experiment 3 scaled at 98.5 %.
+  </p>
+  <p>
+    One property of one kernel explains a good result, a null result and a bad result
+    across three separate experiments. That is the kind of connection worth putting
+    in a report.
+  </p>
+</div>
+
+<!-- ═══════════════ PART V ═══════════════ -->
+<section class="part" id="p5">
+  <p class="pnum">Part V</p>
+  <h2>Four corrections</h2>
+  <p class="pintro">
+    Things that were written down wrongly first and had to be fixed. Kept in the log
+    on purpose — the corrections carry more method than the results do.
+  </p>
+</section>
+
+<div class="bug">
+  <span class="tag">Correction 1 · the module count, wrong three times</span>
+  <p>
+    How many modules disappear when the FPU is removed? The answer was recorded as
+    <strong>8</strong>, then <strong>16</strong>, then <strong>"109 → 85, 9 named
+    plus 24 parameterised"</strong>. None of the three was right, and the third was
+    not reproducible from any file on disk.
+  </p>
+  <p>
+    Measured properly — and the syn netlist, the mapped netlist and
+    <code>stat_lib.rpt</code> all agree:
+  </p>
+  <div class="tw">
+    <table>
+      <thead><tr><th></th><th class="n">FPU on</th><th class="n">FPU off</th><th class="n">Change</th></tr></thead>
+      <tbody>
+        <tr><td>Module definitions</td><td class="n">423</td><td class="n">344</td><td class="n">−79</td></tr>
+        <tr><td>Distinct base names</td><td class="n">60</td><td class="n">50</td><td class="n">−10</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    <strong>Where the original "8" came from — and why it was defensible.</strong>
+    Of the ten names that vanish, exactly eight are genuine FP units:
+    <code>VX_fma_unit</code>, <code>VX_fma_unit_rtl</code>,
+    <code>VX_fdivsqrt_unit</code>, <code>VX_fcvt_unit</code>,
+    <code>VX_fncp_unit</code>, <code>VX_fpu_std</code>,
+    <code>VX_fp_classifier</code>, <code>VX_fp_rounding</code>.
+  </p>
+  <p>
+    The other two are not FPU modules at all — <code>VX_pe_serializer</code> and
+    <code>VX_shift_register</code> are general-purpose blocks whose only customer in
+    this configuration happened to be the FPU.
+  </p>
+  <p>
+    <strong>And the real bulk is not in the names.</strong> Of 79 lost definitions,
+    58 belong to modules that survive: <code>VX_pipe_register</code> alone loses 31,
+    then <code>VX_elastic_buffer</code> −5, <code>VX_find_first</code> −5,
+    <code>VX_lzc</code> −5, <code>VX_pipe_buffer</code> −3,
+    <code>VX_stream_buffer</code> −2.
+  </p>
+  <p>
+    That is why the area drop is as large as 60.4 %. What gets deleted is not eight
+    arithmetic blocks — it is eight arithmetic blocks <em>and all of their plumbing</em>.
+  </p>
+</div>
+
+<div class="bug">
+  <span class="tag">Correction 2 · the wrong application for the thread axis</span>
+  <p>
+    The sweep plan assigned <code>opencl/sgemm</code> to the thread experiment, on the
+    reasoning that a dense float kernel is what SIMD lanes are for. Measurement
+    falsified it: every <code>sgemm</code> run reported
+    <code>simt_util = 1.0 (25 %)</code> with <code>divergent = 0</code>.
+  </p>
+  <p>
+    One lane in four active, and branching was not the cause. The cause was geometry:
+    <code>main.cc:228</code> sets <code>local_work_size = {1, 1}</code>, so a work
+    group is a single work item and a warp gets a single thread.
+  </p>
+  <p>
+    Running the thread sweep on it would have produced four rows of numbers that
+    <em>looked</em> like "the thread axis does not help" while actually measuring
+    "this kernel does not use lanes". Two very different claims, indistinguishable in
+    the table. Replaced with <code>sgemm2</code>.
+  </p>
+</div>
+
+<div class="bug">
+  <span class="tag">Correction 3 · a sweep range that could not run</span>
+  <p>
+    The plan said warps <code>1 2 4 8</code>. Two of those four configurations cannot
+    launch the kernel at all. Corrected to <code>4 8 16</code> — which, as it turned
+    out, is also the range where the saturation point actually lies.
+  </p>
+  <p>
+    The general form: <strong>check the workload's launch requirements against the
+    configuration before spending simulator time on it.</strong> One grep of
+    <code>main.cc</code> would have caught it.
+  </p>
+</div>
+
+<div class="bug">
+  <span class="tag">Correction 4 · a confident prediction that failed</span>
+  <p>
+    Before experiment 5 the written prediction was that two clusters would beat one,
+    reasoning from experiment 6's result that sharing hurts. The measurement came back
+    at 0.002 % — no difference at all.
+  </p>
+  <p>
+    The reasoning had a hidden assumption: that a cluster boundary means something
+    without an L2. It does not. The prediction was not merely wrong about the
+    magnitude, it was wrong about the mechanism.
+  </p>
+  <p>
+    Recorded here rather than quietly deleted, because a prediction written down
+    before the run is what makes a null result readable. Had nothing been predicted,
+    "no difference" would have looked like a wasted run instead of a finding about
+    experimental construction.
+  </p>
+</div>
+
+<!-- ═══════════════ PART VI ═══════════════ -->
+<section class="part" id="p6">
+  <p class="pnum">Part VI</p>
+  <h2>What it adds up to</h2>
+  <p class="pintro">Eleven runs, two tools, one sentence at the end.</p>
+</section>
+
+<h3 id="findings">Seven findings</h3>
+
+<div class="tw">
+  <table>
+    <thead><tr><th class="n">#</th><th>Axis</th><th class="n">Result</th><th>Reading</th></tr></thead>
+    <tbody>
+      <tr><td class="n">1</td><td>warps 4→8→16</td><td class="n">1.75× → 2.01×</td><td>Saturates at 8; scoreboard stall reaches 96 %</td></tr>
+      <tr><td class="n">2</td><td>threads 4→8</td><td class="n">1.004×</td><td>Memory-bound; +80.6 % area buys nothing</td></tr>
+      <tr><td class="n">3</td><td>cores 1→2→4</td><td class="n g">3.94×</td><td><strong>98.5 % efficiency — the axis that works</strong></td></tr>
+      <tr><td class="n">4</td><td>L2 enabled</td><td class="n">1.014×</td><td>load_lat −32 % that the total never saw</td></tr>
+      <tr><td class="n">5</td><td>2 clusters × 2</td><td class="n">1.000×</td><td>Not measurable without L2</td></tr>
+      <tr><td class="n">6</td><td>SOCKET_SIZE=2</td><td class="n d">0.848×</td><td>Shared L1 hurts; ifetch_lat +50 %</td></tr>
+      <tr><td class="n">7</td><td>FPU removed</td><td class="n g">−60.4 % area</td><td>Critical path moves FMA → LSU, f<sub>max</sub> +65 %</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="idea">
+  <span class="tag">If it has to be one sentence</span>
+  <p style="font-size:18px;">
+    In this workload scale comes from the <strong>core axis</strong> (98.5 %
+    efficiency); the thread and warp axes both run into the memory system; and
+    increasing sharing actively costs performance (−17.9 %).
+  </p>
+  <p>
+    The common textbook line — <em>memory-bound work likes warps, compute-bound work
+    likes lanes</em> — was half confirmed. <code>bfs</code> did benefit from warps.
+    <code>sgemm2</code> did not benefit from lanes, because it was waiting on memory
+    too. Being able to correct a generalisation with your own numbers is worth more
+    than repeating it.
+  </p>
+</div>
+
+<h3 id="glossary">Glossary — what this log added</h3>
+
+<dl class="gl">
+  <div>
+    <dt>WNS / TNS</dt>
+    <dd>Worst and total negative slack. WNS is the single worst path and sets the
+    clock ceiling; TNS is the sum of all violations and shows how widespread the
+    problem is. Both are properties of the netlist, not of any program.</dd>
+  </div>
+  <div>
+    <dt>critical path</dt>
+    <dd>The slowest logic chain between two flip-flops. It alone determines cycle
+    duration. When it moves to a different module, the bottleneck has moved — that
+    relocation is usually more informative than the number.</dd>
+  </div>
+  <div>
+    <dt>scaling efficiency</dt>
+    <dd><code>cycles(1) ÷ cycles(N) ÷ N</code>. 1.0 is perfect. Whatever is missing
+    went to a shared resource, almost always memory.</dd>
+  </div>
+  <div>
+    <dt>simt_util</dt>
+    <dd>Average number of active SIMD lanes. Low with <code>divergent &gt; 0</code>
+    means branch divergence; low with <code>divergent = 0</code> means the work-group
+    geometry never filled the lanes. Different problems, different fixes.</dd>
+  </div>
+  <div>
+    <dt>occupancy vs simt_util</dt>
+    <dd>Occupancy counts resident warps (the warp axis); simt_util counts active lanes
+    (the thread axis). Confusing them attributes a result to the wrong knob.</dd>
+  </div>
+  <div>
+    <dt>scoreboard stall (scrb)</dt>
+    <dd>Cycles lost waiting for a register another instruction has not written yet.
+    When it saturates near 100 %, adding warps cannot help any further — this is what
+    a latency-hiding ceiling looks like in a counter.</dd>
+  </div>
+  <div>
+    <dt>misa</dt>
+    <dd>The RISC-V CSR describing which extensions a processor implements. Bit 5 is F.
+    It advertises capability; it does not change compiled code.</dd>
+  </div>
+  <div>
+    <dt>lane request vs instruction</dt>
+    <dd>The <code>loads</code> counter records lane requests. Widening SIMD halves the
+    load <em>instructions</em> while leaving the request count identical — which is
+    why a memory-bound kernel gains nothing from wider lanes.</dd>
+  </div>
+</dl>
+
+<h3 id="open">Still open</h3>
+
+<div class="tw">
+  <table>
+    <thead><tr><th>Task</th><th>Requires</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Timing analysis</td><td>OpenSTA</td><td><strong>done</strong> — Part I</td></tr>
+      <tr><td>Multi-core measurement</td><td>rtlsim</td><td><strong>done</strong> — experiment 3</td></tr>
+      <tr><td>Two small L2s vs one large</td><td>rtlsim, ~25 min</td><td>Constructed, not yet run</td></tr>
+      <tr><td>Propagate the module-count correction</td><td>—</td><td>Older PDF and notes still carry the old figures</td></tr>
+      <tr><td>Thread axis on a compute-bound kernel</td><td>A smaller matrix, or better <code>__local</code> use</td><td>Would test whether finding 2 is size-specific</td></tr>
+      <tr><td>Soft-float float workload</td><td>Soft-float libc</td><td>Still blocked — every installed library is hard-float ABI</td></tr>
+    </tbody>
+  </table>
+  <caption>None of these needs an FPGA board. A board is required only to run a bitstream and measure physical power.</caption>
+</div>
+
+<footer class="fin">
+  Work log II · 1–4 August 2026 · OpenSTA + rtlsim · ~/vortex @ e2b9745 ·
+  logs: sta_on.log · sta_off.log · sw_warps.log · sw_threads.log · sw_cores.log
+</footer>
+
+</main>
+</div>
+</body>
+</html>

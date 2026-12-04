@@ -1,0 +1,218 @@
+WARP / THREAD SAYISI ve IPC — DENEY REHBERI
+============================================
+
+Amac:
+  Warp ve thread sayisini degistirip IPC'nin nasil degistigini olcmek.
+
+
+--------------------------------------------------------------------
+ONCE KAVRAMLAR — ne degistiriyorsun
+--------------------------------------------------------------------
+
+VX_config.toml icindeki baglantilar (satir 43-105):
+
+  SIMD_WIDTH        = NUM_THREADS
+  ALU_LANES         = SIMD_WIDTH
+  LSU_LANES         = SIMD_WIDTH
+  FPU_LANES         = SIMD_WIDTH
+  ISSUE_WIDTH       = up(NUM_WARPS / 16)
+  NUM_OPCS          = up(NUM_WARPS / (4 * ISSUE_WIDTH))
+
+Buradan cikan iki farkli etki:
+
+THREAD sayisini artirmak
+  -> SIMD_WIDTH buyur -> ALU/LSU/FPU lane sayisi artar
+  -> DONANIM GENISLER (daha cok alan kaplar)
+  -> Ayni is icin daha AZ komut gerekir (her komut daha cok is yapar)
+
+WARP sayisini artirmak
+  -> Zamanlayicinin secebilecegi bagimsiz komut akisi artar
+  -> Bellek beklemelerini gizleme kapasitesi artar
+  -> Donanim cok az buyur (sadece scheduler + operand collector)
+
+Bu ayrimi bilmeden sonuclari yorumlayamazsin.
+
+
+--------------------------------------------------------------------
+UYARI — IPC tek basina yaniltir
+--------------------------------------------------------------------
+
+IPC = instrs / cycles
+
+Thread sayisini artirinca ayni is daha AZ komutla yapilir. Yani:
+
+  - instrs DUSER
+  - cycles da DUSER
+  - IPC neredeyse AYNI kalabilir
+
+Ama tasarim daha HIZLI olmustur. IPC bunu gostermez.
+
+BU YUZDEN HER KOSUDA UC SEYI BIRDEN KAYDET:
+
+  instrs    kac komut calisti
+  cycles    kac saat vurusu surdu    <- asil performans olcusu
+  IPC       komut/cycle verimi
+
+Karsilastirmayi cycles uzerinden yap, IPC'yi yorumlama araci olarak kullan.
+
+
+--------------------------------------------------------------------
+HANGI TEST
+--------------------------------------------------------------------
+
+demo    integer, kucuk (3212 komut) - hizli ama fark az gorunur
+sgemm   float, matris carpimi       - daha gercekci, onerilen
+vecadd  float, vektor toplama       - bellek agirlikli
+
+Onerim: sgemm ile calis. Bellek erisimi ve hesaplama dengeli oldugu
+icin warp/thread etkisi net gorunur.
+
+NOT: Bu deneyde FPU ACIK kalacak (varsayilan). FPU kapatma isi ayri
+bir konu, karistirma.
+
+
+--------------------------------------------------------------------
+DENEY 1 — WARP SAYISINI DEGISTIR (thread sabit)
+--------------------------------------------------------------------
+
+cd ~/vortex/build
+
+./ci/blackbox.sh --driver=rtlsim --app=sgemm --threads=4 --warps=1  --perf=1
+./ci/blackbox.sh --driver=rtlsim --app=sgemm --threads=4 --warps=2  --perf=1
+./ci/blackbox.sh --driver=rtlsim --app=sgemm --threads=4 --warps=4  --perf=1
+./ci/blackbox.sh --driver=rtlsim --app=sgemm --threads=4 --warps=8  --perf=1
+./ci/blackbox.sh --driver=rtlsim --app=sgemm --threads=4 --warps=16 --perf=1
+
+BEKLENTI:
+  warp arttikca cycles DUSER (bekleme gizleniyor)
+  ama bir yerden sonra doyuma ulasir (daha fazla warp fayda etmez)
+  "scheduler: idle=%" degeri dusmeli
+
+
+--------------------------------------------------------------------
+DENEY 2 — THREAD SAYISINI DEGISTIR (warp sabit)
+--------------------------------------------------------------------
+
+./ci/blackbox.sh --driver=rtlsim --app=sgemm --warps=4 --threads=1  --perf=1
+./ci/blackbox.sh --driver=rtlsim --app=sgemm --warps=4 --threads=2  --perf=1
+./ci/blackbox.sh --driver=rtlsim --app=sgemm --warps=4 --threads=4  --perf=1
+./ci/blackbox.sh --driver=rtlsim --app=sgemm --warps=4 --threads=8  --perf=1
+./ci/blackbox.sh --driver=rtlsim --app=sgemm --warps=4 --threads=16 --perf=1
+
+BEKLENTI:
+  thread arttikca instrs DUSER (her komut daha cok is yapiyor)
+  cycles da duser
+  "simt_util" degeri onemli: thread'lerin ne kadari gercekten is yapiyor
+  cok thread + dallanma varsa simt_util duser (bos lane'ler)
+
+
+--------------------------------------------------------------------
+OTOMATIK KOSU (elle tek tek yazmak yerine)
+--------------------------------------------------------------------
+
+Warp taramasi:
+
+  cd ~/vortex/build
+  for W in 1 2 4 8 16; do
+    echo "########## WARPS=$W ##########"
+    ./ci/blackbox.sh --driver=rtlsim --app=sgemm --threads=4 --warps=$W --perf=1 2>&1 \
+      | grep -E "PERF:"
+  done 2>&1 | tee ~/sweep_warps.log
+
+Thread taramasi:
+
+  for T in 1 2 4 8 16; do
+    echo "########## THREADS=$T ##########"
+    ./ci/blackbox.sh --driver=rtlsim --app=sgemm --warps=4 --threads=$T --perf=1 2>&1 \
+      | grep -E "PERF:"
+  done 2>&1 | tee ~/sweep_threads.log
+
+grep -E "PERF:" sadece sonuc satirlarini birakir, derleme ciktisini eler.
+
+SURE UYARISI: Her konfigurasyon RTL modelini BASTAN derler.
+Her kosu birkac dakika. 10 kosu = yarim saat veya daha fazla.
+Baslatip birak, ekran kararmasi isi durdurmaz (uyku modu durdurur).
+
+
+--------------------------------------------------------------------
+NEYE BAKACAKSIN — --perf=1 ciktisi
+--------------------------------------------------------------------
+
+Dort satir basar:
+
+  PERF: core0: scheduler: idle=%, occupancy=..., simt_util=...
+  PERF: core0: branches: total=..., divergent=... (rate=%)
+  PERF: core0: memory: ifetch_lat=..., load_lat=..., loads=..., stores=...
+  PERF: instrs=..., cycles=..., IPC=...
+
+METRIK ANLAMLARI:
+
+  idle        zamanlayicinin bos bekledigi cycle orani
+              warp artirinca DUSMELI
+  occupancy   ayni anda kac warp aktif
+  simt_util   thread'lerin ne kadari gercekten is yapiyor
+              dallanma cok ise DUSER (bos lane'ler)
+  divergent   warp icindeki thread'lerin ayristigi dallanmalar
+  load_lat    veri bekleme gecikmesi
+              warp artinca bu gizlenir, cycles'a yansimasi azalir
+  instrs      komut sayisi - THREAD artinca dusmeli
+  cycles      asil performans olcusu
+  IPC         instrs/cycles
+
+
+--------------------------------------------------------------------
+TABLOYU BOYLE DOLDUR
+--------------------------------------------------------------------
+
+  warps | threads | instrs | cycles | IPC | idle% | simt_util
+  ------+---------+--------+--------+-----+-------+----------
+    1   |    4    |        |        |     |       |
+    2   |    4    |        |        |     |       |
+    4   |    4    |        |        |     |       |
+    8   |    4    |        |        |     |       |
+   16   |    4    |        |        |     |       |
+  ------+---------+--------+--------+-----+-------+----------
+    4   |    1    |        |        |     |       |
+    4   |    2    |        |        |     |       |
+    4   |    4    |        |        |     |       |  <- ayni kosu
+    4   |    8    |        |        |     |       |
+    4   |   16    |        |        |     |       |
+
+warps=4, threads=4 satiri iki deneyde de ayni - referans nokta.
+Ikisinde ayni cikmali; cikmiyorsa olcumde sorun var.
+
+
+--------------------------------------------------------------------
+YORUMLARKEN
+--------------------------------------------------------------------
+
+1. cycles'a bak, IPC'ye degil.
+   IPC yuksek ama cycles da yuksekse tasarim yavastir.
+
+2. Doyum noktasini ara.
+   Warp artirmak bir yere kadar fayda eder. Nerede duruyor?
+
+3. Thread artisinin bedeli var.
+   Daha cok lane = daha cok donanim. Kazanc orantili mi?
+   Istersen sentezle olcebilirsin:
+     cd ~/vortex/build/hw/syn/yosys
+     make techmap PREFIX=t8 EXTRA_CONFIGS=-DVX_CFG_NUM_THREADS=8
+
+4. simt_util dusukse thread'ler bosa calisiyor demektir.
+   Dallanmali kod + cok thread = kayip.
+
+
+--------------------------------------------------------------------
+SORUN CIKARSA
+--------------------------------------------------------------------
+
+Gecersiz deger:
+  warp ve thread sayilari 2'nin kuvveti olmali (1,2,4,8,16,32)
+  Ara degerler (3, 5, 6) hata verebilir.
+
+Cok uzun suruyor:
+  Once --app=demo ile dene, cok daha kucuk ve hizli.
+  Egilim ayni cikar, mutlak sayilar farkli olur.
+
+Cikti kayboluyor:
+  2>&1 | tee ~/sonuc.log ile kaydet.

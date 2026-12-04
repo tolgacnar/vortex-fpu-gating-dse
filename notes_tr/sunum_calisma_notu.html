@@ -1,0 +1,678 @@
+<meta charset="utf-8">
+<title>Vortex DSE — Sunum Çalışma Notu</title>
+<style>
+:root{
+  --bg:#fbfaf8; --fg:#1c1c1c; --muted:#5f5f5f; --line:#e2ddd5; --card:#fff;
+  --def:#f0f4f8; --defb:#3d6a99; --ana:#fdf6e8; --anab:#c08a2e;
+  --say:#f2f7f0; --sayb:#4a7a45; --warn:#fdf0ef; --warnb:#b3453c;
+  --code:#f4f2ee;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#16161a; --fg:#e8e6e3; --muted:#a3a09b; --line:#32323a; --card:#1e1e24;
+  --def:#1c2a38; --defb:#5b8fc4; --ana:#2e2617; --anab:#d6a445;
+  --say:#1b2a1c; --sayb:#6ba565; --warn:#2e1a19; --warnb:#d4685e;
+  --code:#26262c;
+}}
+:root[data-theme="dark"]{
+  --bg:#16161a; --fg:#e8e6e3; --muted:#a3a09b; --line:#32323a; --card:#1e1e24;
+  --def:#1c2a38; --defb:#5b8fc4; --ana:#2e2617; --anab:#d6a445;
+  --say:#1b2a1c; --sayb:#6ba565; --warn:#2e1a19; --warnb:#d4685e;
+  --code:#26262c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:16.5px/1.72 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+.wrap{max-width:860px;margin:0 auto;padding:0 22px 90px}
+header{padding:52px 0 26px;border-bottom:2px solid var(--fg);margin-bottom:8px}
+h1{font-size:31px;margin:0 0 8px;letter-spacing:-.4px}
+header p{margin:0;color:var(--muted);font-size:15px}
+h2{font-size:23px;margin:52px 0 4px;padding-top:22px;border-top:1px solid var(--line);letter-spacing:-.2px}
+h2 .num{color:var(--muted);font-weight:400;margin-right:8px}
+h3{font-size:17.5px;margin:30px 0 8px}
+p{margin:12px 0}
+.lead{color:var(--muted);font-size:15px;margin:2px 0 18px}
+.box{border-left:4px solid; border-radius:0 7px 7px 0; padding:13px 17px; margin:15px 0;}
+.box .t{display:block;font-size:11.5px;font-weight:700;letter-spacing:1.1px;
+        text-transform:uppercase;margin-bottom:5px;opacity:.85}
+.def{background:var(--def);border-color:var(--defb)}
+.ana{background:var(--ana);border-color:var(--anab)}
+.say{background:var(--say);border-color:var(--sayb)}
+.warn{background:var(--warn);border-color:var(--warnb)}
+.box p{margin:7px 0}
+.box p:first-of-type{margin-top:0}
+.box p:last-child{margin-bottom:0}
+code{background:var(--code);padding:1.5px 5px;border-radius:4px;
+     font:13.5px/1.5 "SF Mono",Consolas,"Liberation Mono",monospace}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14.5px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+th{background:var(--code);font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-family:"SF Mono",Consolas,monospace}
+ul,ol{padding-left:22px} li{margin:6px 0}
+nav{background:var(--card);border:1px solid var(--line);border-radius:9px;
+    padding:16px 20px;margin:26px 0 10px}
+nav b{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+nav ol{margin:9px 0 0;columns:2;column-gap:30px;font-size:14.5px}
+nav a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line)}
+nav a:hover{border-color:var(--fg)}
+.slidetag{display:inline-block;background:var(--code);color:var(--muted);
+  font-size:11.5px;letter-spacing:.6px;padding:2.5px 9px;border-radius:20px;
+  margin-left:9px;vertical-align:middle;font-weight:600;white-space:nowrap}
+.qa{border:1px solid var(--line);border-radius:8px;padding:2px 18px;margin:14px 0;background:var(--card)}
+.qa .q{font-weight:650;margin:14px 0 6px}
+.qa .a{margin:6px 0 14px}
+hr{border:0;border-top:1px solid var(--line);margin:34px 0}
+.kicker{font-size:12px;letter-spacing:1.3px;text-transform:uppercase;
+        color:var(--muted);font-weight:700;margin:0 0 3px}
+@media(max-width:620px){nav ol{columns:1}}
+</style>
+
+<div class="wrap">
+
+<header>
+  <h1>Vortex DSE — Sunum Çalışma Notu</h1>
+  <p>Slayttaki her konu: önce tanım, sonra analoji, sonra sunumda ne diyeceğin.<br>
+     İngilizce terimler orijinal haliyle verilmiştir — sunumda o kelimeleri kullanacaksın.</p>
+</header>
+
+<nav>
+  <b>İçindekiler</b>
+  <ol>
+    <li><a href="#t1">Bu çalışma ne?</a></li>
+    <li><a href="#t2">Vortex'in yapısı</a></li>
+    <li><a href="#t3">Warp</a></li>
+    <li><a href="#t4">Thread (SIMD lane)</a></li>
+    <li><a href="#t5">SIMT, SIMD, divergence</a></li>
+    <li><a href="#t6">Core ve scaling efficiency</a></li>
+    <li><a href="#t7">Socket sharing</a></li>
+    <li><a href="#t8">Cache: L1, L2, L3</a></li>
+    <li><a href="#t9">Reuse distance</a></li>
+    <li><a href="#t10">Associativity</a></li>
+    <li><a href="#t11">Metrikler (IPC tuzağı)</a></li>
+    <li><a href="#t12">Frequency ve bandwidth</a></li>
+    <li><a href="#t13">En önemli ders</a></li>
+    <li><a href="#t14">Sorulabilecek sorular</a></li>
+    <li><a href="#t15">Tek sayfa özet</a></li>
+  </ol>
+</nav>
+
+<!-- ================================================================= -->
+<h2 id="t1"><span class="num">1.</span>Bu çalışma tam olarak ne?<span class="slidetag">Slayt 1–2</span></h2>
+
+<div class="box def"><span class="t">Tanım</span>
+<p><b>Design Space Exploration (DSE)</b> = bir donanımda ayarlanabilen parametreleri
+tek tek değiştirip, her birinin performansa ne kattığını ve neye mal olduğunu ölçmek.</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>Bir mutfağı hızlandırmak istiyorsun. Elinde beş seçenek var: daha çok aşçı al,
+aşçılara daha büyük bıçak ver, ikinci bir mutfak kur, kileri büyüt, ya da iki mutfağa
+tek kiler ver.</p>
+<p>Hepsi kulağa "daha hızlı olur" gibi geliyor. Ama hangisi <i>gerçekten</i> işe yarıyor?
+Ve hangisi sana en pahalıya patlıyor? DSE bunu ölçmek demek. Sen beş seçeneği de tek
+tek denedin ve şunu buldun: en pahalısı (ikinci mutfak) en az işe yarayanlardan biri,
+en ucuzu (kilerin raf düzenini değiştirmek) ise bedavaya en çok işe yarayanlardan biri.</p></div>
+
+<p>Beş parametre ve hangi katmana ait oldukları:</p>
+
+<table>
+<tr><th>Parametre</th><th>Ne değiştiriyor</th><th>Türü</th></tr>
+<tr><td>Warps</td><td>Bir core'un kaç bağımsız iş akışını sırayla çevirdiği</td><td>Core'un içi</td></tr>
+<tr><td>Threads</td><td>Bir emrin aynı anda kaç veri üzerinde çalıştığı (SIMD genişliği)</td><td>Core'un içi</td></tr>
+<tr><td>Cores</td><td>Çipte kaç bağımsız core olduğu</td><td>Çoğaltma</td></tr>
+<tr><td>Cache configuration</td><td>L2 var mı, ne kadar büyük, L1 ne kadar associative</td><td>Bellek sistemi</td></tr>
+<tr><td>Socket size</td><td>Kaç core'un tek bir L1 cache'i paylaştığı</td><td>Bellek sistemi</td></tr>
+</table>
+
+<div class="box say"><span class="t">Sunumda ne diyeceksin</span>
+<p>"Vortex gives us five parameters we can adjust. Two of them sit inside the core,
+one replicates the core, and two are in the memory system around it."</p>
+<p>Bu ayrımı baştan kur — çünkü sonuçta bellek tarafındaki ikisinin, core tarafındaki
+üçünü açık ara geçtiğini söyleyeceksin.</p></div>
+
+<!-- ================================================================= -->
+<h2 id="t2"><span class="num">2.</span>Vortex'in yapısı<span class="slidetag">Slayt 3</span></h2>
+
+<div class="box def"><span class="t">Tanım</span>
+<p>Vortex bir <b>GPGPU</b> — grafik kartı mimarisiyle genel amaçlı hesap yapan bir çip.
+Yapısı iç içe geçmiş katmanlardan oluşur:</p>
+<p><code>Chip → Cluster → Socket → Core → Warp → Thread</code></p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>Bir restoran zinciri düşün:</p>
+<ul>
+<li><b>Thread</b> = tek bir el hareketi. Bir soğanı doğramak.</li>
+<li><b>Warp</b> = bir aşçının üzerinde çalıştığı bir tarif. Aşçı birden fazla tarifi
+    aynı anda çevirebilir.</li>
+<li><b>Core</b> = bir aşçı. Kendi tezgahı ve kendi küçük malzeme rafı var (<b>L1 cache</b>).</li>
+<li><b>Socket</b> = bir tezgah grubu. Normalde her aşçının kendi rafı vardır; socket size
+    2 yaparsan iki aşçı <i>tek</i> rafı paylaşır.</li>
+<li><b>Cluster</b> = bir mutfak. İçindeki tezgahlar ortak bir dolabı paylaşır (<b>L2 cache</b>).</li>
+<li><b>Chip</b> = restoranın tamamı. Hepsi tek bir bodrum deposunu paylaşır (<b>L3 / DRAM</b>).</li>
+</ul></div>
+
+<div class="box warn"><span class="t">Dikkat — sorulabilir</span>
+<p><code>--cores</code> bayrağı <b>cluster başına</b> core sayısıdır. Toplam core sayısı
+<code>NUM_CLUSTERS × NUM_CORES</code>. Biz tek cluster kullandığımız için ikisi aynı çıktı,
+ama hoca sorarsa bunu bilmen gerek.</p></div>
+
+<p>Core'un içinde altı aşama (<b>pipeline stage</b>) var. Sunumda üçünü sayacaksın:</p>
+<ul>
+<li><b>Schedule</b> — hangi warp'ların aktif olduğunu takip eder</li>
+<li><b>Issue</b> — scoreboard ve register file burada</li>
+<li><b>Execute</b> — ALU, FPU, LSU, SFU birimleri. <b>Threads parametresi burada yaşıyor.</b></li>
+</ul>
+
+<!-- ================================================================= -->
+<h2 id="t3"><span class="num">3.</span>Warp<span class="slidetag">Slayt 7–8</span></h2>
+
+<div class="box def"><span class="t">Tanım</span>
+<p><b>Warp</b> = bir core'un çalıştırabileceği bağımsız bir komut akışı. Bir core birden
+fazla warp tutar ve aralarında sırayla geçiş yapar (<b>time-multiplexing</b>).</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>Bir aşçı keki fırına koydu. Kek 30 dakika pişecek. Aşçı ne yapacak?</p>
+<p><b>Tek tarif (1 warp):</b> Fırının önünde 30 dakika bekler. Tezgah boş, aşçı boş.</p>
+<p><b>Dört tarif (4 warps):</b> Kek fırındayken salatayı doğrar, sonra çorbayı karıştırır,
+sonra keke bakar. Aynı 30 dakikada dört iş birden ilerledi.</p>
+<p><b>Kritik nokta:</b> Aşçı <i>hızlanmadı</i>. Elleri aynı hızda. Sadece <i>boş durmayı
+bıraktı</i>. Bu yüzden slaytta şu cümle var:</p>
+<p><i>"Warps don't make the pipeline faster — they keep it from going empty."</i></p></div>
+
+<div class="box warn"><span class="t">Peki neden bir yerden sonra ters teper?</span>
+<p>Aşçının hiç fırın beklemesi yoksa — her şey tavada 1 dakikada oluyorsa — ona dört tarif
+birden vermek işe yaramaz. Tezgah kalabalıklaşır, malzemeler birbirine karışır, depoya
+daha sık gidip gelmek zorunda kalır.</p>
+<p><b>sgemm3'te tam bu oldu.</b> 8 warp'tan sonra 16'ya çıkınca <b>yavaşladı</b> (0.94×).
+Çünkü doldurulacak boşluk kalmamıştı, ama ekstra bellek trafiği eklendi.</p></div>
+
+<p>Ölçtüğün sayılar:</p>
+<table>
+<tr><th></th><th>4 → 8 warp</th><th>8 → 16 warp</th><th>idle (boş çevrim)</th></tr>
+<tr><td><b>bfs</b></td><td>1.75× hızlandı</td><td>1.15× hızlandı</td><td>%71 → %40</td></tr>
+<tr><td><b>sgemm3</b></td><td>1.14× hızlandı</td><td><b>0.94× — yavaşladı</b></td><td>%73 → %71</td></tr>
+</table>
+
+<div class="box say"><span class="t">Sunumda ne diyeceksin</span>
+<p>"The reason is in the idle counter. bfs started with seventy-one percent idle cycles
+and dropped to forty. sgemm3 started at seventy-three and stayed at seventy-one — there
+were no gaps left to fill."</p>
+<p>Yani: <b>idle</b> sayacı sana warp eklemenin işe yarayıp yaramayacağını önceden söylüyor.
+bfs'te doldurulacak boşluk vardı, sgemm3'te yoktu.</p></div>
+
+<!-- ================================================================= -->
+<h2 id="t4"><span class="num">4.</span>Thread — yani SIMD lane<span class="slidetag">Slayt 9–10</span></h2>
+
+<div class="box def"><span class="t">Tanım</span>
+<p>Buradaki <b>thread</b>, işletim sistemindeki thread değil. Bir <b>SIMD lane</b> —
+tek bir komutun aynı anda kaç veri üzerinde çalıştığı. Tek kontrol birimi, birden çok
+veri yolu (<i>one control unit, many datapaths</i>).</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>Elinde 4 bıçağı yan yana tutturulmuş bir alet var. "Doğra" diyorsun, 4 soğan birden
+doğranıyor. Tek emir, dört sonuç.</p>
+<p>16 bıçaklı alet yaptırırsan? Eğer elinde 16 soğan varsa harika. Ama 3 soğan varsa
+13 bıçak havayı kesiyor — ve o 13 bıçağın maliyetini yine ödedin.</p></div>
+
+<div class="box warn"><span class="t">Bu çipteki en pahalı ayar</span>
+<p>Yosys ile sentezledin: 4 lane'den 8 lane'e çıkmak <b>%80.6 daha fazla alan</b>
+(1.25 M → 2.27 M µm²). Flip-flop +%70, SRAM +%14.7.</p>
+<p>Yani parametrelerin en pahalısı. Soru şu: bu alan sana bir şey kazandırıyor mu?</p></div>
+
+<p><b>Cevap: hayır — ve bu şaşırtıcı olan kısım.</b></p>
+
+<table>
+<tr><th></th><th>simt_util (lane kullanımı)</th><th>divergence</th><th>4 → 16 thread</th></tr>
+<tr><td><b>sgemm3</b></td><td>4.0 → 16.0 (<b>%100, mükemmel</b>)</td><td>%0 → %0</td><td><b>%25 yavaşladı</b></td></tr>
+<tr><td><b>bfs</b></td><td>3.2 → 9.9 (%80 → %62, kötü)</td><td>%4 → %8</td><td><b>1.57× hızlandı</b></td></tr>
+</table>
+
+<div class="box ana"><span class="t">Bu neden ters?</span>
+<p>Lane'lerini <b>mükemmel</b> kullanan iş yavaşladı. Lane'lerini <b>kötü</b> kullanan iş hızlandı.</p>
+<p>Sezgiye aykırı, ama mantığı şu: sgemm3'ün bıçakları zaten doluydu. Ona daha çok bıçak
+vermek, darboğazı olmayan yeri genişletmek demek. Üstelik daha geniş bıçak = tur başına
+daha çok soğan = depoya daha çok baskı. Zaten depo yüzünden bekliyordu, daha da kötüledi.</p>
+<p>bfs'in bıçakları boştu ama sorunu farklıydı — o kadar dağınık veri okuyordu ki geniş
+bıçak en azından bir turda daha fazlasını toplamasına yaradı.</p>
+<p><b>Çıkarılacak ders:</b> darboğazın olmadığı yeri genişletmek para yakmaktır.</p></div>
+
+<!-- ================================================================= -->
+<h2 id="t5"><span class="num">5.</span>SIMT, SIMD ve divergence</h2>
+
+<div class="box def"><span class="t">Tanım</span>
+<p><b>SIMD</b> (Single Instruction, Multiple Data) = tek emir, çok veri. Bütün lane'ler
+mecburen aynı şeyi yapar.</p>
+<p><b>SIMT</b> (Single Instruction, Multiple Threads) = aynı donanım, ama her lane'in bir
+<b>mask</b> biti var. İstemediğin lane'i kapatabilirsin.</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p><b>SIMD:</b> 4 bıçaklı alet, hepsi birbirine kaynak. 3 soğan varsa 4. bıçak boşluğu keser
+— ve bunu engelleyemezsin.</p>
+<p><b>SIMT:</b> Her bıçağın bir aç/kapa düğmesi var. 3 soğan varsa 4. bıçağı kapatırsın.
+İş yapılmaz ama en azından yanlış bir şey de kesilmez.</p></div>
+
+<div class="box def"><span class="t">Divergence (ıraksama)</span>
+<p>Bir <code>if</code> içinde lane'lerin bir kısmı "evet", bir kısmı "hayır" derse ne olur?
+Donanım tek emir gönderebiliyor. O yüzden <b>iki tur</b> atar: önce "evet" diyenleri açıp
+o dalı çalıştırır, sonra "hayır" diyenleri açıp diğer dalı çalıştırır.</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>4 soğanın 2'si doğranacak, 2'si dilimlenecek.</p>
+<p>Tur 1: doğranacak 2 bıçağı aç, diğer 2'sini kapat → doğra.<br>
+Tur 2: dilimlenecek 2 bıçağı aç, diğer 2'sini kapat → dilimle.</p>
+<p>2 tur harcadın, her turda yarı kapasite. <b>Divergence budur.</b></p></div>
+
+<p>Bu yüzden <b>bfs</b>'in divergence oranı %4–8 (grafik gezerken her düğümün komşu sayısı
+farklı → veriye bağlı dallanma), <b>sgemm3</b>'ünki ise %0 (matris çarpımı her eleman için
+aynı işi yapar).</p>
+
+<div class="box warn"><span class="t">simt_util yüzdesine dikkat</span>
+<p><code>simt_util=3.2 (80%)</code> → 3.2 mutlak sayı: emir başına ortalama 3.2 lane aktif.
+Yüzde ise <b>kurulu toplam lane sayısına</b> bölünmüş hali. 16 thread'e çıkınca bfs
+9.9 lane kullanıyor ama yüzdesi %62'ye düşüyor — çünkü payda büyüdü. Mutlak sayı arttı,
+yüzde düştü. İkisini karıştırma.</p></div>
+
+<!-- ================================================================= -->
+<h2 id="t6"><span class="num">6.</span>Core ve scaling efficiency<span class="slidetag">Slayt 11–12</span></h2>
+
+<div class="box def"><span class="t">Tanım</span>
+<p><b>Scaling efficiency</b> = <code>cycles(1 core) ÷ [cycles(N core) × N]</code>.<br>
+%100 mükemmel ölçekleme demek: 4 core işi tam 4 kat hızlı bitirdi.</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>1 aşçı yemeği 100 dakikada yapıyor. 4 aşçı alsan 25 dakika olmalı, değil mi?</p>
+<p>Sen ölçtün: 4 aşçıyla 55 dakika oldu. Verim = 25/55 ≈ <b>%45</b>.</p>
+<p>Neden? Çünkü dört aşçının da tek bir depo kapısı var. Malzeme almak için kuyruğa
+giriyorlar. Aşçı sayısını dörde katladın ama depo kapısını değil.</p></div>
+
+<div class="box warn"><span class="t">Slayttaki iki sayıyı karıştırma</span>
+<p>Cores slaytında <b>iki farklı ölçü</b> var. Paydaları farklı, aynı skalada değiller:</p>
+<table>
+<tr><th></th><th>Soru</th><th>Neyle kıyaslanıyor</th><th>Üst sınır</th></tr>
+<tr><td><b>Yüzde (%)</b></td><td>4 core, 1 core'un 4 katı hızlandı mı?</td>
+    <td>N core <b>vs</b> 1 core — L2 ayarı ikisinde de aynı</td><td><b>%100</b></td></tr>
+<tr><td><b>Çarpan (×)</b></td><td>L2 açmak ne kazandırdı?</td>
+    <td>L2 açık <b>vs</b> L2 kapalı — core sayısı ikisinde de aynı</td><td>yok</td></tr>
+</table>
+<p>sgemm3, 4 core örneğiyle:</p>
+<p><code>41,304,786 ÷ (10,372,170 × 4) = %99.6</code> &nbsp; payda: <b>1 core, L2 var</b><br>
+<code>36,477,129 ÷ 10,372,170 = 3.52×</code> &nbsp; payda: <b>4 core, L2 yok</b></p>
+<p><b>Mutfak diliyle:</b> %99.6 = "4 aşçı aldım, iş gerçekten 4 kat hızlandı mı?" &nbsp;·&nbsp;
+3.52× = "O 4 aşçıya kiler verdim, ne kadar hızlandılar?" İkisi aynı anda doğru.</p></div>
+
+<div class="box warn"><span class="t">Sonradan eklenen ölçüm — sunumda bunu vurgula</span>
+<p>L2'nin değeri <b>core sayısıyla birlikte büyüyor</b>:</p>
+<p>bfs &nbsp; 1 core <b>1.01×</b> &rarr; 2 core 1.26× &rarr; 4 core <b>2.08×</b><br>
+sgemm3 &nbsp; 1 core 1.18× &rarr; 2 core 1.88× &rarr; 4 core <b>3.52×</b></p>
+<p>Tek core'da L2 neredeyse hiçbir şey kazandırmıyor. Demek ki L2 sana <b>daha kısa
+gecikme</b> satmıyor — <b>kuyruktan kurtuluş</b> satıyor. Kuyruk da ancak birden fazla
+core aynı yolu kullanınca oluşuyor.</p></div>
+
+<p>Bunu ispatlayan sayı <b>load_lat</b> (bir veri isteğinin ortalama bekleme süresi):</p>
+
+<table>
+<tr><th>sgemm3</th><th>load_lat</th><th>Ne oluyor</th></tr>
+<tr><td>1 core</td><td class="n">28 çevrim</td><td>Kuyruk yok</td></tr>
+<tr><td>4 core, L2 <b>yok</b></td><td class="n">192 çevrim</td><td>Dört core aynı yol için kavga ediyor</td></tr>
+<tr><td>4 core, L2 <b>var</b></td><td class="n">19 çevrim</td><td>L2 trafiğin çoğunu emiyor</td></tr>
+</table>
+
+<div class="box say"><span class="t">Sunumda ne diyeceksin</span>
+<p>"So the core axis is not independent. It is gated by the memory system.
+Replication only works if the memory system can keep up."</p>
+<p>L2 kapalıyken 4 core %45 verim; L2 açıkken aynı 4 core <b>%94</b> (sgemm3'te %100). Yani "core eklemek
+işe yaramıyor" demek yanlış — doğrusu: <b>bellek sistemi hazır değilse</b> core eklemek
+işe yaramıyor.</p></div>
+
+<h3>Slayt 13'teki kontrol — bunu mutlaka anlat</h3>
+
+<div class="box def"><span class="t">Neden bu slayt var?</span>
+<p>Core sayısını artırdığında <b>instrs</b> (toplam komut sayısı) <i>sabit kaldı</i>.
+Bu senin kontrol deneyin.</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>4 aşçıya iş böldün. Ama emin misin ki işi <i>böldüler</i>, yoksa dördü de <i>aynı</i>
+yemeği mi yaptı?</p>
+<p>Toplam kesilen soğan sayısına bakarsın. Aynı kaldıysa iş bölünmüş. Dörde katlandıysa
+herkes aynı işi tekrarlıyor. Sende sabit kaldı → iş gerçekten bölünmüş. <b>Bu bir kanıt,
+süs değil.</b></p></div>
+
+<div class="box warn"><span class="t">Ama core başına IPC düşüyor</span>
+<p>bfs: 0.294 → 0.136. sgemm3: 0.266 → 0.089.</p>
+<p>Mükemmel ölçeklemede bu <b>sabit kalmalıydı</b>, çünkü her core yine aynı hızda komut
+gönderiyor olurdu. Düşmesi, core'ların birbirini beklediğini gösteriyor.
+<b>load_lat</b> nereye gittiğini söylüyor: bekleme yaklaşık <b>7 kat</b> arttı.</p></div>
+
+<!-- ================================================================= -->
+<h2 id="t7"><span class="num">7.</span>Socket sharing — tek kaybeden parametre<span class="slidetag">Slayt 15 sağ</span></h2>
+
+<div class="box def"><span class="t">Tanım</span>
+<p><b>Socket size</b> = kaç core'un tek bir L1 cache'in arkasında oturduğu.
+1'den 2'ye çıkarmak çipteki L1 sayısını <b>yarıya indirir</b>: aynı core, aynı toplam
+cache, ama artık her cache iki müşteriye hizmet ediyor.</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>İki aşçıya tek kiler verdin.</p>
+<p>Kiler <b>dolu</b> — aradıkları her şey içinde (hit rate %100). Kapasite sorunu yok.
+Ama kilerin <b>tek kapısı</b> var. İki aşçı aynı anda girmek isteyince biri dışarıda bekler.</p>
+<p>Sorun rafta değil, <b>kapıda</b>. Buna <b>port contention</b> deniyor.</p></div>
+
+<div class="box warn"><span class="t">Bunu nasıl ispatladın — hoca sorabilir</span>
+<p>Üç şeyi kontrol ettin ve üçü de "kapasite sorunu değil" dedi:</p>
+<ul>
+<li><b>I-cache hit rate %100</b> kaldı → cache dolmuyor, kapasite sorunu yok</li>
+<li><b>mshr_st = 0</b> → istek defteri hiç dolmadı</li>
+<li><b>Toplam miss düştü</b> (5063 → 4675) → paylaşım aslında biraz <i>yardım</i> etti</li>
+</ul>
+<p>Her şey daha iyi görünüyor ama sonuç daha yavaş. Geriye tek açıklama kalıyor:
+tek kapıdan sıra bekleme. Kayıp: bfs <b>−%8.3</b>, sgemm3 <b>−%14.3</b>.</p></div>
+
+<div class="box def"><span class="t">MSHR nedir?</span>
+<p><b>Miss Status Holding Register.</b> Cache'te olmayan bir veri istendiğinde, "bunu
+depodan istedim, yolda" diye not tutan kayıt. Bu sayede cache beklerken <i>başka</i>
+isteklere de bakabilir (<b>non-blocking cache</b>).</p>
+<p><b>Analoji:</b> Garsonun sipariş defteri. Bir masanın yemeği mutfakta beklerken garson
+diğer masaları alabilir. Defter dolarsa yeni sipariş alamaz — <code>mshr_st</code> bunu
+sayar. Sende <b>hiç dolmadı</b>, yani bu darboğaz değil.</p></div>
+
+<!-- ================================================================= -->
+<h2 id="t8"><span class="num">8.</span>Cache: L1, L2, L3<span class="slidetag">Slayt 13</span></h2>
+
+<div class="box def"><span class="t">Tanım</span>
+<p><b>Cache</b> = sık kullanılan verinin tutulduğu, işlemciye yakın küçük ve hızlı bellek.
+Katmanlıdır: yukarı çıktıkça küçük ve hızlı, aşağı indikçe büyük ve yavaş.</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<ul>
+<li><b>L1</b> = tezgahın üstü. Elini uzatırsın, anında alırsın. Ama çok az yer var.</li>
+<li><b>L2</b> = mutfaktaki dolap. İki adım atman gerek, ama çok daha fazla şey sığar.</li>
+<li><b>L3 / DRAM</b> = bodrumdaki depo. Kocaman, ama merdivenden inip çıkmak çok uzun sürer.</li>
+</ul>
+<p><b>Hit rate</b> = aradığın şeyi o katmanda bulma oranı. Her kat aşağı inmek yaklaşık
+10 kat daha yavaş.</p></div>
+
+<p>L2'yi <b>sadece açmak</b> bütün parametrelerin en büyük tek kazancını verdi:</p>
+
+<table>
+<tr><th></th><th>L2 kapalı</th><th>L2 açık</th><th>Hızlanma</th><th>L2 hit rate</th></tr>
+<tr><td><b>bfs</b></td><td class="n">2,263,889</td><td class="n">1,088,055</td><td><b>2.08×</b></td><td>%89</td></tr>
+<tr><td><b>sgemm3</b></td><td class="n">36,477,129</td><td class="n">10,372,170</td><td><b>3.52×</b></td><td>%100</td></tr>
+</table>
+
+<div class="box say"><span class="t">Neden bu kadar çok işe yaradı?</span>
+<p>Çünkü iki iş de aynı veriyi <b>defalarca</b> okuyor. Matris çarpımında aynı satır ve
+sütun tekrar tekrar geçiyor. L2 olmadan her seferinde bodruma iniyorsun. L2 varken
+dolapta buluyorsun.</p></div>
+
+<!-- ================================================================= -->
+<h2 id="t9"><span class="num">9.</span>Working set vs reuse distance<span class="slidetag">Slayt 14</span></h2>
+
+<div class="box warn"><span class="t">Bu senin kendi hatan — sunumda kabul ediyorsun</span>
+<p>sgemm3'ün working set'i 192 KB. Sen "256 KB cache yeter, %100 hit alırım" dedin.
+Ölçtün: <b>%58</b>. Tahmin tuttu sandığın yerde tutmadı.</p></div>
+
+<div class="box def"><span class="t">Tanım</span>
+<p><b>Working set</b> = programın toplam kaç farklı veri parçasına dokunduğu.<br>
+<b>Reuse distance</b> = bir veriyi kullandıktan sonra <i>tekrar kullanana kadar</i>
+araya kaç <b>başka</b> veri girdiği.</p>
+<p><b>Cache'in yeterli olması için working set'i değil, reuse distance'ı geçmesi gerekir.</b></p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>Tarifte toplam 200 gram malzeme var. Tezgahın 250 gram alıyor. Yeter mi?</p>
+<p><b>Hayır — sıraya bağlı.</b></p>
+<p>Diyelim tarif şöyle: soğan al → 300 gram başka malzemeyle uğraş → <i>tekrar</i> soğana dön.
+O 300 gram sırasında tezgah taştı ve sen soğanı kaldırdın. Geri döndüğünde soğan yok,
+tekrar depoya iniyorsun.</p>
+<p>Toplam malzeme 200 gram olsa bile, <b>tekrar dönene kadar araya giren miktar</b>
+250 gramı aştığı için tezgah yetmedi. Ölçmen gereken buydu.</p></div>
+
+<h3>Ve büyük her zaman iyi değil</h3>
+
+<table>
+<tr><th>L2 boyutu</th><th>sgemm3 hit rate</th><th>Çevrim</th><th></th></tr>
+<tr><td>64 KB</td><td>%12</td><td class="n">33.4 M</td><td>çok küçük</td></tr>
+<tr><td>256 KB</td><td>%58</td><td class="n">23.2 M</td><td>hâlâ yetmiyor</td></tr>
+<tr><td><b>1 MB</b></td><td><b>%100</b></td><td class="n"><b>10.4 M</b></td><td><b>optimum</b></td></tr>
+<tr><td>4 MB</td><td>%100</td><td class="n">10.5 M</td><td><b>daha yavaş</b></td></tr>
+</table>
+
+<div class="box ana"><span class="t">4 MB neden daha yavaş?</span>
+<p>Tezgahını odanın yarısı kadar yaptın. Aradığın her şey üstünde — ama artık bir şey almak
+için <i>yürümen</i> gerekiyor.</p>
+<p>Vortex'in formülü: <code>L2_LATENCY = 4 + clog2(size) − clog2(1MB)</code>.
+1 MB'ta 4 çevrim, 4 MB'ta <b>6 çevrim</b>. Hit rate zaten %100'dü, iyileşecek yeri yoktu;
+geriye sadece eklenen gecikme kaldı. Sonuç: <b>%1.1 yavaş</b>.</p></div>
+
+<!-- ================================================================= -->
+<h2 id="t10"><span class="num">10.</span>Associativity — bedava kazanç<span class="slidetag">Slayt 15 sol</span></h2>
+
+<div class="box def"><span class="t">Tanım</span>
+<p><b>Associativity</b> = belirli bir adresin cache içinde kaç farklı yuvaya
+konabileceği. Bir adres bir <b>set</b> seçer; o set'in içindeki yuvalara <b>way</b> denir.</p>
+<p>Set'teki bütün way'ler doluysa, cache'in geri kalanı bomboş olsa bile bir satır atılır.
+Buna <b>conflict miss</b> denir.</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>Tezgahta 256 yer var. Ama kurallı: <b>her malzemenin yeri sabit.</b> "Soğan yalnızca
+3 numaralı rafa konur."</p>
+<p>3 numaralı rafta 4 yuva var (<b>4-way</b>). 5. soğanı getirdiğinde ilkini atman gerekiyor
+— tezgahın geri kalanı <i>tamamen boş</i> olsa bile. Çünkü soğan başka rafa konamıyor.</p>
+<p><b>8-way yapmak</b> = her rafa 4 değil 8 yuva koymak. Tezgahı büyütmedin, kuralı gevşettin.</p></div>
+
+<div class="box warn"><span class="t">sgemm3'te tam olarak bu oluyordu</span>
+<p>Aritmetik:</p>
+<p><code>16 KB ÷ 64 B satır = 256 satır ÷ 4 way = 64 set × 64 B = 4096 B çakışma adımı</code></p>
+<p>sgemm3'ün matris satırları arasındaki mesafe: <code>128 × 4 = 512 B</code></p>
+<p><code>4096 ÷ 512 = 8</code> → <b>her 8. satır aynı set'e düşüyor.</b></p>
+<p>Bu yüzden L1 hit rate sadece %20'ydi. Streaming değil, kapasite değil —
+<b>conflict</b>.</p></div>
+
+<table>
+<tr><th></th><th>Alan</th><th>Erişim gecikmesi</th><th>L1 hit rate</th></tr>
+<tr><td>16 KB, 4-way (varsayılan)</td><td>1×</td><td>2 çevrim</td><td>%20</td></tr>
+<tr><td>64 KB, 4-way</td><td><b>4×</b></td><td><b>4 çevrim</b></td><td>%45</td></tr>
+<tr><td><b>16 KB, 8-way</b></td><td><b>1×</b></td><td><b>2 çevrim</b></td><td><b>%45</b></td></tr>
+</table>
+
+<div class="box say"><span class="t">Sunumda ne diyeceksin</span>
+<p>"Doubling associativity matched what quadrupling the cache achieved — same hit rate,
+no extra area and no extra latency."</p>
+<p>Cache'i 4 katına çıkarmakla aynı sonucu, <b>bedavaya</b> aldın. Sunumun en güzel
+bulgularından biri, üstünde dur.</p></div>
+
+<!-- ================================================================= -->
+<h2 id="t11"><span class="num">11.</span>Metrikler — ve IPC tuzağı<span class="slidetag">Slayt 8, 10, 12</span></h2>
+
+<table>
+<tr><th>Sayaç</th><th>Ne ölçüyor</th><th>Analoji</th></tr>
+<tr><td><code>cycles</code></td><td>Toplam çevrim — <b>tek dürüst hız ölçüsü</b></td><td>İş kaç saatte bitti</td></tr>
+<tr><td><code>instrs</code></td><td>Çalıştırılan komut sayısı</td><td>Kaç emir verildi</td></tr>
+<tr><td><code>IPC</code></td><td><code>instrs ÷ cycles</code></td><td>Saat başına kaç emir</td></tr>
+<tr><td><code>idle</code></td><td>Hiç komut gönderilmeyen çevrim oranı</td><td>Mutfağın tamamen durduğu süre</td></tr>
+<tr><td><code>scrb</code></td><td>En az bir warp'ın veri beklediği çevrim oranı</td><td>"Birileri bekliyor" tahtası</td></tr>
+<tr><td><code>load_lat</code></td><td>Bir okumanın ortalama bekleme süresi</td><td>Depodan malzeme gelme süresi</td></tr>
+<tr><td><code>simt_util</code></td><td>Emir başına aktif lane sayısı</td><td>Kaç bıçak gerçekten kesiyor</td></tr>
+<tr><td><code>divergent</code></td><td>Iraksayan dallanma oranı</td><td>Kaç kez iki tur atmak gerekti</td></tr>
+</table>
+
+<div class="box warn"><span class="t">IPC TUZAĞI — bunu mutlaka anla, sorulması çok muhtemel</span>
+<p><b>IPC yükselirken program yavaşlayabilir. IPC düşerken program hızlanabilir.</b></p>
+<p><b>Analoji:</b> "16 soğanı tek emirle doğra" dersen 1 emir verdin.
+"4'er 4'er doğra" dersen 4 emir. İkinci durumda IPC dört kat yüksek görünür —
+ama iş aynı, hatta ilki daha hızlı.</p>
+<p><b>Sende ne oldu:</b> thread 4 → 16 yapınca <code>instrs</code> 12.9 M'den 3.2 M'ye
+düştü (dörtte bir), çünkü aynı iş daha az ve daha geniş emre paketlendi. IPC de
+0.266'dan 0.053'e düştü. <b>Ama bu yavaşlama değil.</b></p>
+<p><b>Kural:</b> Karar verirken <b>cycles</b>'a bak. IPC'yi ancak <code>instrs</code> sabitken
+kullan.</p></div>
+
+<div class="box warn"><span class="t">scrb tuzağı</span>
+<p>RTL'deki tanım: <code>|(stg_valid_in &amp; ~operands_ready)</code> — bu bir
+<b>reduction OR</b>. Yani "<b>en az bir</b> warp bekliyor mu?" sorusunu soruyor.</p>
+<p><b>Analoji:</b> Mutfakta 16 aşçı var. Tahtada "birileri bekliyor" yazıyorsa, bu 16'sının
+da beklediği anlamına <i>gelmez</i>. Biri beklerken diğer 15'i çalışıyor olabilir.</p>
+<p>Bu yüzden <code>scrb=%96</code> "%96 kayıp" demek <b>değil</b>. Doyma göstergesidir.
+Gerçek kaybı <code>idle</code> ölçer.</p></div>
+
+<!-- ================================================================= -->
+<h2 id="t12"><span class="num">12.</span>Frequency ve bandwidth — hocanın iki sorusu<span class="slidetag">Slayt 17</span></h2>
+
+<h3>Frequency</h3>
+
+<div class="box def"><span class="t">Tanım</span>
+<p><b>Critical path</b> = devredeki en yavaş sinyal yolu. Saat frekansının üst sınırını
+bu belirler, çünkü her şeyin bir çevrimde bitmesi gerekir.</p>
+<p><b>STA</b> (Static Timing Analysis) = program çalıştırmadan, sadece netlist'e bakarak
+bu yolu ölçen analiz.</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>Montaj bandındaki en yavaş istasyon. Bant hızını o belirler — diğerleri ne kadar hızlı
+olursa olsun. Bir tur, en yavaş istasyon kadar sürer.</p>
+<p><b>STA</b> ise bandı çalıştırmadan ölçmek: her istasyonun süresine bakıp "en uzunu
+73.5 nanosaniye" demek. Bir şey üretmene gerek yok, bant boşken bakıyorsun. Bu yüzden
+<code>make timing</code> komutu <code>--app</code> almaz.</p></div>
+
+<p><b>Sonuç:</b> hedef 800 MHz, tutmadı. Critical path ≈ 73.5 ns → ≈ 14 MHz.
+Yol <code>issue.dispatcher</code>'da bitiyor. Bu <b>pre-place-and-route</b> — ideal saat,
+kablo yükü hesaba katılmamış.</p>
+
+<div class="box say"><span class="t">Bunu söylemeyi unutma</span>
+<p>"The sweep itself was measured in cycles, so it does not depend on a clock frequency."</p>
+<p>Yani frekans tutmamış olması bütün DSE sonuçlarını geçersiz kılmıyor —
+sen <b>çevrim</b> saydın, saniye değil.</p></div>
+
+<h3>Bandwidth</h3>
+
+<div class="box def"><span class="t">Tanım</span>
+<p><b>Memory bandwidth</b> = bellek ile çip arasında birim zamanda taşınabilen veri miktarı.</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>Bodrum ile mutfak arasındaki merdivenin genişliği. Bir turda en fazla kaç kasa
+taşıyabilirsin?</p>
+<p>Vortex'te tepe değer: <code>2 bank × 64 B = tur başına 128 bayt</code>.</p></div>
+
+<p>Araç bandwidth'i doğrudan yazmıyor — sadece DRAM istek sayısını veriyor.
+Sen hesapladın:</p>
+
+<table>
+<tr><th></th><th>DRAM isteği</th><th>Bayt</th><th>Çevrim</th><th>B/çevrim</th><th>Tepenin yüzdesi</th></tr>
+<tr><td><b>bfs</b></td><td class="n">13,290</td><td class="n">850,560</td><td class="n">1,088,055</td><td class="n">0.78</td><td class="n"><b>%0.61</b></td></tr>
+<tr><td><b>sgemm3</b></td><td class="n">4,866</td><td class="n">311,424</td><td class="n">10,372,170</td><td class="n">0.030</td><td class="n"><b>%0.02</b></td></tr>
+</table>
+
+<div class="box say"><span class="t">Ne anlama geliyor</span>
+<p>Merdiven neredeyse boş. 128 bayt taşıyabilecekken 0.78 taşıyorsun.</p>
+<p><b>Ama dikkat:</b> bu iyi haber, çünkü her iki koşuda da <b>L2 açık</b>. L2 trafiğin
+neredeyse tamamını emiyor, DRAM'e çok az şey ulaşıyor.</p>
+<p>Sonuç: <b>darboğaz DRAM bandwidth'i değil, çip içi gecikme.</b></p></div>
+
+<!-- ================================================================= -->
+<h2 id="t13"><span class="num">13.</span>En önemli ders<span class="slidetag">Slayt 6 · Slayt 18</span></h2>
+
+<div class="box warn"><span class="t">"The measurement instrument is the kernel"</span>
+<p>Sunumun kalbi bu cümle. Slayt 6'da anlatıyorsun, slayt 18'de tekrar ediyorsun.</p></div>
+
+<div class="box ana"><span class="t">Analoji</span>
+<p>Termometreyle basınç ölçmeye çalışmak.</p>
+<p>İlk denemende <code>sgemm</code> kullandın. O kernel bir seferde <b>tek</b> iş
+parçası başlatıyor — yani tarif bir seferde tek soğan getiriyor.</p>
+<p>Şimdi bu tarifle "depo merdiveni dar mı?" diye sormaya çalış. Soramazsın — çünkü sen
+merdiveni zaten kullanmıyorsun. Aldığın cevap merdiven hakkında hiçbir şey söylemez.</p>
+<p><b>Ve işin kötüsü:</b> sana "ölçemedim" demez. Güzel, makul bir sayı verir.
+<b>Sessizce yanlış cevap verir.</b> En tehlikeli hata türü budur.</p></div>
+
+<p>Bu yüzden üç sonucun ters döndü:</p>
+
+<table>
+<tr><th>Eksen</th><th>İlk ölçüm</th><th>Doğru ölçüm<br><span style="font-weight:400;font-size:12px;">(bfs / sgemm3)</span></th><th>Neden yanlıştı</th></tr>
+<tr><td>L2 aç/kapa</td><td>+%1.4</td><td><b>2.08× / 3.52×</b></td><td>Trafik yoktu, L2'nin rahatlatacağı bir şey yoktu</td></tr>
+<tr><td>Core ölçekleme</td><td>%98.5</td><td><b>%45 / %33</b></td><td>Trafik olmayınca core'lar hiç yarışmadı</td></tr>
+<tr><td>Threads</td><td>+%0.4</td><td><b>1.57× / 0.80×</b></td><td>sgemm2 zaten bellek-doygundu</td></tr>
+</table>
+
+<div class="box say"><span class="t">Bu slaytta tonun nasıl olmalı</span>
+<p>Savunmacı olma. Bu bir <b>güç</b> göstergesi: hatanı kendin buldun, nedenini teşhis
+ettin, düzelttin ve şimdi açıkça anlatıyorsun. Hocalar bunu ölçüm disiplini olarak okur.</p>
+<p>"Nothing about the tool or the method changed. Same simulator, same counters,
+same comparison. Only which kernels I ran."</p></div>
+
+<!-- ================================================================= -->
+<h2 id="t14"><span class="num">14.</span>Sana sorulabilecek sorular</h2>
+
+<div class="qa">
+<p class="q">Neden IPC yerine cycles kullandın?</p>
+<p class="a">Çünkü thread eksenini değiştirdiğimde komut sayısı da değişiyor. Aynı iş
+daha az ve daha geniş komuta paketleniyor, o yüzden IPC düşüyor ama iş yavaşlamıyor.
+IPC ancak <code>instrs</code> sabitken anlamlı; cycles her zaman anlamlı.</p>
+
+<p class="q">1 MB L2 bir FPGA için gerçekçi mi?</p>
+<p class="a">Dürüst cevap: bu bir RTL simülasyonu, henüz kaynak kısıtı uygulamadım.
+Ölçtüğüm şey optimum noktanın <i>nerede</i> olduğu. Hedef FPGA'da 1 MB sığmıyorsa,
+256 KB'ın %58 hit verdiğini ve 64 KB'ın çöktüğünü de biliyoruz — yani eğri elimizde.</p>
+
+<p class="q">8 thread'e çıkınca critical path uzuyor mu?</p>
+<p class="a">Henüz ölçmedim — netlist var ama STA koşusunu yapmadım. Slaytta da bunu
+açıkça yazdım: bütün oranlar sabit saat varsayıyor, sadece varsayılan konfigürasyon
+timing ile doğrulandı. Bu bir sonraki adım.</p>
+
+<p class="q">Neden 128×128 matris?</p>
+<p class="a">RTL simülasyonu çok yavaş — sgemm3'ün tek koşusu bile 48 milyon çevrim.
+128 hem cache hiyerarşisini gerçekten zorlayacak kadar büyük, hem de 54 koşuyu makul
+sürede bitirebileceğim kadar küçük.</p>
+
+<p class="q">bfs'in L2 hit rate'i neden %89, sgemm3'ünki %100?</p>
+<p class="a">bfs grafik geziyor — erişimi düzensiz ve önceden tahmin edilemez, komşu
+listeleri her düğümde farklı yerlere atlıyor. sgemm3 ise bloklar halinde düzenli
+okuyor, tekrar kullanım deseni öngörülebilir.</p>
+
+<p class="q">Socket sharing kaybı kapasite yüzünden olamaz mı?</p>
+<p class="a">Hayır, üçünü de kontrol ettim: I-cache hit rate %100 kaldı, mshr_st sıfır,
+ve toplam miss sayısı 5063'ten 4675'e <i>düştü</i>. Kapasite tarafında her şey aynı ya da
+daha iyi. Geriye tek açıklama kalıyor: port contention.</p>
+
+<p class="q">Neden simx yerine rtlsim?</p>
+<p class="a">rtlsim gerçek RTL'i çevrim-doğru simüle ediyor, yani cache ve pipeline
+sayaçları donanımın kendisinden geliyor. Bu çalışmanın tamamı bu sayaçlara dayandığı için
+doğru araç buydu.</p>
+
+<p class="q">54 koşunun hepsi farklı konfigürasyon mu?</p>
+<p class="a">Hayır — 54 simülasyon koşusu, yaklaşık 35 farklı konfigürasyon. Bazı
+konfigürasyonları farklı <code>--perf</code> sayaç sınıfını okumak için tekrar koştum,
+çünkü araç her koşuda tek sınıf raporluyor.</p>
+</div>
+
+<!-- ================================================================= -->
+<h2 id="t15"><span class="num">15.</span>Tek sayfa özet — sunumdan önce buna bak</h2>
+
+<table>
+<tr><th>Eksen</th><th>bfs</th><th>sgemm3</th><th>Maliyet</th><th>Tek cümlelik sebep</th></tr>
+<tr><td>L2 açmak</td><td class="n">2.08×</td><td class="n"><b>3.52×</b></td><td>orta</td><td>İki iş de aynı veriyi tekrar tekrar okuyor</td></tr>
+<tr><td>L2 boyutu</td><td class="n">1.68×</td><td class="n"><b>3.22×</b></td><td>orta</td><td>1 MB optimum; 4 MB gecikme yüzünden yavaş</td></tr>
+<tr><td>Warps</td><td class="n">2.01×</td><td class="n">1.14×</td><td>düşük</td><td>Sadece doldurulacak boşluk varken işe yarar</td></tr>
+<tr><td>Cores</td><td class="n">1.81×</td><td class="n">1.33×</td><td><b>çok yüksek</b></td><td>Bellek yetişmezse core eklemek boşa</td></tr>
+<tr><td>Threads</td><td class="n">1.57×</td><td class="n"><b>0.80×</b></td><td>+%80 alan</td><td>Darboğaz lane'lerde değil</td></tr>
+<tr><td>Associativity</td><td class="n">1.005×</td><td class="n">1.02×</td><td><b>bedava</b></td><td>Conflict miss'i kapasitesiz çözer</td></tr>
+<tr><td>Socket sharing</td><td class="n"><b>0.92×</b></td><td class="n"><b>0.87×</b></td><td>negatif</td><td>Port contention — tek kapı, iki müşteri</td></tr>
+</table>
+
+<div class="box say"><span class="t">Aklında kalması gereken beş cümle</span>
+<ol>
+<li>Buradaki her iş <b>memory-bound</b>. 54 koşunun hepsinde ALU/FPU/LSU/SFU
+    stall sayaçları <b>sıfır</b> okudu.</li>
+<li>Bütçe <b>bellek sistemine</b> gitmeli. sgemm3'te L2 3.52× verdi; aynı işte lane'leri
+    genişletmek 0.80× — yani yavaşlattı.</li>
+<li>Lane'leri genişletmek <b>%80 alan</b> götürdü ve hiçbir şey getirmedi.</li>
+<li>Her kazanç transistör istemiyor. Associativity'yi ikiye katlamak, cache'i dörde
+    katlamakla aynı sonucu <b>bedava</b> verdi — aynı hit rate, ekstra alan yok, ekstra
+    gecikme yok.</li>
+<li><b>Ölçüm aleti, iş yükünün kendisidir.</b></li>
+</ol></div>
+
+<hr>
+<p class="kicker">Yanındaki dosyalar</p>
+<p style="color:var(--muted);font-size:14.5px">
+<code>vortex_dse_slides.pdf</code> — 19 slayt<br>
+<code>vortex_dse_presentation.mp4</code> — 13 dk 20 sn, İngilizce anlatımlı prova videosu<br>
+<code>presentation_script.txt</code> — anlatımın yazılı hali, slayt slayt<br>
+<code>perf_metrikleri.txt</code> — her PERF sayacının formülü ve kaynak satırı
+</p>
+
+</div>

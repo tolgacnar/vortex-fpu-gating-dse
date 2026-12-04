@@ -1,0 +1,151 @@
+RTLSIM — VORTEX RTL SIMULATORUNU CALISTIRMA REHBERI
+====================================================
+
+rtlsim nedir:
+  Verilator tabanli bir simulator. Vortex'in GERCEK RTL'ini C++'a cevirip
+  calistirir. Yani sentezledigin donanimin birebir taklidi.
+
+  Alternatifi simx: o RTL'i degil davranisi taklit eder (daha hizli, daha az
+  gercekci). Hocanin sordugu rtlsim.
+
+Nerede calistirilir:
+  cd ~/vortex/build
+
+Onemli: rtlsim YAVASTIR. Ilk kosu birkac dakika surebilir cunku hem RTL
+modelini hem uygulamayi derliyor.
+
+
+--------------------------------------------------------------------
+DENEY TASARIMI — 4 KOSU
+--------------------------------------------------------------------
+
+Iki test uygulamasi secildi:
+
+  demo     ->  tests/regression/demo/common.h:5   #define TYPE int
+               INTEGER islem yapar, FPU'ya ihtiyaci yok
+
+  vecadd   ->  tests/regression/vecadd/common.h:5 #define TYPE float
+               FLOAT islem yapar, FPU'ya ihtiyaci var
+
+Bunlari FPU acik ve kapali calistirinca 4 sonuclu bir tablo cikar:
+
+                FPU acik        FPU kapali
+  demo (int)    gecmeli         GECMELI    <- "kaldirma bozmuyor" kaniti
+  vecadd(float) gecmeli         ?          <- -march meselesinin testi
+
+
+--------------------------------------------------------------------
+KOSU 1 — Stok yapilandirma, integer test
+--------------------------------------------------------------------
+
+Amac: araclarin calistigini dogrulamak. Once bu gecmeden digerlerine gecme.
+
+cd ~/vortex/build
+./ci/blackbox.sh --driver=rtlsim --app=demo
+
+Bayraklar:
+  --driver=rtlsim   RTL simulatorunu sec (varsayilan simx'tir, o degil)
+  --app=demo        tests/regression/demo testini derle ve calistir
+
+Beklenen: testin PASSED benzeri bir mesajla bitmesi.
+
+
+--------------------------------------------------------------------
+KOSU 2 — Stok yapilandirma, float test
+--------------------------------------------------------------------
+
+Amac: float yolunun stok halde calistigini gormek (referans nokta).
+
+./ci/blackbox.sh --driver=rtlsim --app=vecadd
+
+
+--------------------------------------------------------------------
+KOSU 3 — FPU KAPALI, integer test   *** ASIL TEST ***
+--------------------------------------------------------------------
+
+Amac: FPU'suz donanimin gercekten calistigini kanitlamak.
+
+CONFIGS="-DVX_CFG_EXT_F_DISABLE" ./ci/blackbox.sh --driver=rtlsim --app=demo
+
+CONFIGS ortam degiskeni olarak veriliyor. blackbox.sh (satir 54) disaridan
+verilen CONFIGS'i koruyor ve hem RTL modeli derlemesine hem uygulama
+derlemesine aktariyor.
+
+Bu, sentezde kullandigin EXTRA_CONFIGS bayraginin simulasyon karsiligi.
+
+Beklenen: GECMESI. demo integer islem yaptigi icin FPU'ya ihtiyaci yok.
+Gecerse raporundaki en buyuk bosluk kapanir: artik "derleniyor" degil
+"calisiyor" diyebilirsin.
+
+
+--------------------------------------------------------------------
+KOSU 4 — FPU KAPALI, float test
+--------------------------------------------------------------------
+
+Amac: donanim/yazilim uyumsuzlugunu gozlemlemek.
+
+CONFIGS="-DVX_CFG_EXT_F_DISABLE" ./ci/blackbox.sh --driver=rtlsim --app=vecadd
+
+Beklenen: BASARISIZ olmasi. Cunku:
+  - donanimdan FPU cikarildi
+  - ama uygulama hala -march=rv32imaf -mabi=ilp32f ile derleniyor
+    (tests/regression/common.mk:26)
+  - yani program var olmayan komutlara basvuruyor
+
+Nasil basarisiz oldugu ilginc: illegal instruction hatasi mi, yanlis sonuc
+mu, yoksa sessizce mi gecer? Hangisi oldugu gercek bir bulgu olur.
+
+NOT: Eger BASARIYLA gecerse bu da bir bulgu — derleyici o kernel icin hic
+float komut uretmemis olabilir demektir. Iki durumda da ogrenmis olursun.
+
+
+--------------------------------------------------------------------
+SORUN CIKARSA
+--------------------------------------------------------------------
+
+Ayrintili log almak icin:
+
+  ./ci/blackbox.sh --driver=rtlsim --app=demo --debug=1
+
+Bu, ciktiyi run.log dosyasina yazar (docs/debugging.md'de anlatiliyor).
+
+Diger faydali bayraklar:
+
+  --cores=2         cok cekirdekli dene
+  --warps=8         warp sayisini degistir
+  --threads=8       thread sayisini degistir
+  --help            tum secenekleri listele
+
+Betigin kendi yardimi:
+
+  ./ci/blackbox.sh --help
+
+
+--------------------------------------------------------------------
+NEYE DIKKAT ETMELISIN
+--------------------------------------------------------------------
+
+1. Her kosunun sonunda testin gectigini/kaldigini not al.
+
+2. Kosu 3 gecerse, bu raporuna eklenecek en degerli cumle:
+   "FPU'suz yapilandirma rtlsim uzerinde dogrulandi, integer testler
+    sorunsuz calisiyor."
+
+3. Kosu 4'un sonucu ne olursa olsun yaz. Cokerse -march bagimliligi
+   kanitlanmis olur; gecerse o kernel'in float kullanmadigi anlasilir.
+
+4. Ilk kosu uzun surer, sonrakiler daha hizli olabilir (derlenmis
+   parcalar yeniden kullanilir). Ama CONFIGS degisince RTL modeli
+   bastan derlenir, yine uzun surer.
+
+
+--------------------------------------------------------------------
+ILGILI DOSYALAR
+--------------------------------------------------------------------
+
+  ci/blackbox.sh                        test surucusu
+  tests/regression/demo/common.h        TYPE int
+  tests/regression/vecadd/common.h      TYPE float
+  tests/regression/common.mk:26         -march=rv32imaf -mabi=ilp32f
+  docs/debugging.md                     debug modu anlatimi
+  build/sim/rtlsim/rtlsim               derlenmis simulator

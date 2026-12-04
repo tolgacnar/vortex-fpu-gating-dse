@@ -1,0 +1,205 @@
+cd fpu_off_Vortex; TOP=Vortex \
+SRC_FILE=sources.txt \
+SDC_FILE=/home/tolgacnar/vortex/hw/syn/yosys/project.sdc \
+BB_MODULES="VX_dp_ram_asic,VX_sp_ram_asic" \
+CLOCK_FREQ=800 \
+DELAY_UNC=0.02 \
+DELAY_IO=0.05 \
+SAIF_FILE="" \
+SAIF_INST="" \
+LIB_TGT=/home/tolgacnar/vortex/hw/syn/libs/NangateOpenCellLibrary_typical.lib \
+TOOL_DIR=/home/tolgacnar/vortex/hw/scripts \
+RUN_STA=1 \
+/home/tolgacnar/vortex/hw/syn/yosys/run_synth.sh
+[run_synth] TOP=Vortex  RUN_SYNTH=1 RUN_MAP=1 RUN_STA=1
+[run_synth] Sources=1  Incdirs=0  Defines=0
+[run_synth] ABC_PERIOD=1.25 ns
+[run_synth] Resolved SDC: out/Vortex.resolved.sdc
+[run_synth] Writing out/synth.ys
+TIME gen-ys            stage=12:34:52  total=12:34:52
+[run_synth] /usr/bin/yosys -q -s out/synth.ys -l reports/yosys.log
+Warning: Selection "VX_dp_ram_asic" did not match any module.
+Warning: Selection "VX_sp_ram_asic" did not match any module.
+TIME yosys             stage=43419:17:33  total=43431:52:25
+[run_synth] Running SRAM Area Estimator...
+/home/tolgacnar/vortex/hw/syn/yosys/sram_cost.py:46: SyntaxWarning: "\V" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\V"? A raw string is also an option.
+  Handles Yosys prefixing (e.g., '$paramod$...\VX_sp_ram_asic').
+
+================================================================================
+SRAM AREA ESTIMATION (Connectivity Inference)
+  Top Module  : Vortex
+  Target RAMs : ['VX_dp_ram_asic', 'VX_sp_ram_asic']
+  Scanning    : Data Ports=['wdata', 'rdata'] | Addr Ports=['addr', 'waddr', 'raddr']
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+TOTAL SRAM ESTIMATED AREA: 55102.8000 um^2
+================================================================================
+
+[run_synth] TOP=Vortex NETLIST=out/Vortex_mapped.v LIB_TGT=/home/tolgacnar/vortex/hw/syn/libs/NangateOpenCellLibrary_typical.lib LIB_ROOT= SDC_FILE=out/Vortex.resolved.sdc RPT_DIR=reports SAIF_FILE= SAIF_INST= /home/tolgacnar/tools/sta/bin/sta /home/tolgacnar/vortex/hw/syn/yosys/run_sta.tcl
+OpenSTA 2.7.0 d5761004cd Copyright (c) 2025, Parallax Software, Inc.
+License GPLv3: GNU GPL version 3 <http://gnu.org/licenses/gpl.html>
+
+This is free software, and you are free to change and redistribute it
+under certain conditions; type `show_copying' for details. 
+This program comes with ABSOLUTELY NO WARRANTY; for details type `show_warranty'.
+read_liberty /home/tolgacnar/vortex/hw/syn/libs/NangateOpenCellLibrary_typical.lib
+read_verilog out/Vortex_mapped.v
+link_design Vortex
+Warning: out/Vortex_mapped.v line 60678, module $paramod$8312dd5f4c7dad77cbc43526b069678eeea8308a\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 84197, module $paramod$0ad65c9233a2128ff0df0a9f1d1e8cb4d9e2b0bb\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 204056, module $paramod$2c354ba72af0b3c0c3df5dd936e4a3eda1be6c95\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 206615, module $paramod$6de55642ac4c695fda8d46ef842cf32b9adf777c\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 210334, module $paramod$e3bf30debdd067d541a5830b805ecc80dca972e8\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 218679, module $paramod$df3130b7b2d29259c481bd296477fa14599617f7\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 218956, module $paramod$3b0be9db16886565e6fd626e48a2ff66368a4d9c\\VX_sp_ram_asic not found. Creating black box for \g_asic.sp_ram_asic .
+Warning: out/Vortex_mapped.v line 218987, module $paramod$ad14a36a702338eb852ac2370799a1d56f68a41c\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 292925, module $paramod$b9a27f66753f66be5c7b4f10512e6d2e55089200\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 406705, module $paramod$1516d948a47bdb28854f304568c1825c82b6cc3d\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 406800, module $paramod$85e0558a43fda5938db16191f540c5002e77ee6d\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 408757, module $paramod$3abdab42ba271a188aa701c749751f85d9a661a6\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 413204, module $paramod$cf0af4cac4fe8670b00d3f31849629bb3ee95b0c\\VX_sp_ram_asic not found. Creating black box for \g_asic.sp_ram_asic .
+Warning: out/Vortex_mapped.v line 516862, module $paramod$c6d095d653c91e8ff6cdfaf8bbf38645ec5d79eb\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 538771, module $paramod$ffded5dd0ceb1cc20bb3d141ce67e8de87e93d31\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 548544, module $paramod$73e035fbbc90980c5fceaed9e87363c2c3c9f9fa\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+Warning: out/Vortex_mapped.v line 710298, module $paramod$7ae0fddbefbefd01d69a8a54eca78fa60267910a\\VX_sp_ram_asic not found. Creating black box for \g_asic.sp_ram_asic .
+Warning: out/Vortex_mapped.v line 715843, module $paramod$ccc910d9671b31a8339acc09fec8db9aa9cb4467\\VX_dp_ram_asic not found. Creating black box for \g_asic.dp_ram_asic .
+read_sdc out/Vortex.resolved.sdc
+INFO: Using clock port: clk
+INFO: Found reset ports: _609a2d5018600000_p_Port
+ time 1ns
+ capacitance 1fF
+ resistance 1kohm
+ voltage 1v
+ current 1mA
+ power 1nW
+ distance 1um
+Clock                   Period          Waveform
+----------------------------------------------------
+clk                       1.25        0.00      0.62
+ext_clk                   1.25        0.00      0.62
+wns max -43.27
+tns max -402388.00
+Startpoint: g_clusters[0].cluster.g_sockets[0].socket.g_cores[0].core.execute.lsu_unit.lane_dispatch.g_blocks[0].buf_out/genblk1.genblk1.g_eb2.stream_buffer/_13342_
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: g_clusters[0].cluster.g_sockets[0].socket.g_cores[0].core.issue.g_slices[0].issue_slice.dispatcher.g_buffers[1].buffer/genblk1.genblk1.g_ebN.fifo_queue/_11587_
+          (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.000    0.000   clock network delay (ideal)
+   0.000    0.000 ^ g_clusters[0].cluster.g_sockets[0].socket.g_cores[0].core.execute.lsu_unit.lane_dispatch.g_blocks[0].buf_out/genblk1.genblk1.g_eb2.stream_buffer/_13342_/CK (DFF_X1)
+   4.163    4.163 ^ g_clusters[0].cluster.g_sockets[0].socket.g_cores[0].core.execute.lsu_unit.lane_dispatch.g_blocks[0].buf_out/genblk1.genblk1.g_eb2.stream_buffer/_13342_/Q (DFF_X1)
+   3.381    7.544 ^ g_clusters[0].cluster.g_sockets[0].socket.g_cores[0].core.issue.g_slices[0].issue_slice.dispatcher.g_buffers[1].buffer/_11_/ZN (AND2_X1)
+  33.531   41.075 v g_clusters[0].cluster.g_sockets[0].socket.g_cores[0].core.issue.g_slices[0].issue_slice.dispatcher.g_buffers[1].buffer/genblk1.genblk1.g_ebN.fifo_queue/_08913_/ZN (AOI21_X1)
+   3.133   44.208 v g_clusters[0].cluster.g_sockets[0].socket.g_cores[0].core.issue.g_slices[0].issue_slice.dispatcher.g_buffers[1].buffer/genblk1.genblk1.g_ebN.fifo_queue/_08914_/ZN (OR2_X1)
+   0.229   44.437 ^ g_clusters[0].cluster.g_sockets[0].socket.g_cores[0].core.issue.g_slices[0].issue_slice.dispatcher.g_buffers[1].buffer/genblk1.genblk1.g_ebN.fifo_queue/_08918_/ZN (OAI211_X1)
+   0.000   44.437 ^ g_clusters[0].cluster.g_sockets[0].socket.g_cores[0].core.issue.g_slices[0].issue_slice.dispatcher.g_buffers[1].buffer/genblk1.genblk1.g_ebN.fifo_queue/_11587_/D (DFF_X1)
+           44.437   data arrival time
+
+   1.250    1.250   clock clk (rise edge)
+   0.000    1.250   clock network delay (ideal)
+  -0.025    1.225   clock uncertainty
+   0.000    1.225   clock reconvergence pessimism
+            1.225 ^ g_clusters[0].cluster.g_sockets[0].socket.g_cores[0].core.issue.g_slices[0].issue_slice.dispatcher.g_buffers[1].buffer/genblk1.genblk1.g_ebN.fifo_queue/_11587_/CK (DFF_X1)
+  -0.054    1.171   library setup time
+            1.171   data required time
+-----------------------------------------------------------
+            1.171   data required time
+          -44.437   data arrival time
+-----------------------------------------------------------
+          -43.266   slack (VIOLATED)
+
+
+Startpoint: g_clusters[0].cluster.g_sockets[0].socket.dcache.g_cache_wrap[0].cache_wrap.g_bypass.cache_bypass.mem_bus_out_arb.req_arb/g_input_select.g_arbiter.g_out_buf[1].out_buf/genblk1.genblk1.g_eb2.stream_buffer/_9636_
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: mem_req_addr[0] (output port clocked by ext_clk)
+Path Group: ext_clk
+Path Type: max
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.000    0.000   clock network delay (ideal)
+   0.000    0.000 ^ g_clusters[0].cluster.g_sockets[0].socket.dcache.g_cache_wrap[0].cache_wrap.g_bypass.cache_bypass.mem_bus_out_arb.req_arb/g_input_select.g_arbiter.g_out_buf[1].out_buf/genblk1.genblk1.g_eb2.stream_buffer/_9636_/CK (DFF_X1)
+   3.031    3.031 ^ g_clusters[0].cluster.g_sockets[0].socket.dcache.g_cache_wrap[0].cache_wrap.g_bypass.cache_bypass.mem_bus_out_arb.req_arb/g_input_select.g_arbiter.g_out_buf[1].out_buf/genblk1.genblk1.g_eb2.stream_buffer/_9636_/Q (DFF_X1)
+   0.062    3.092 ^ g_clusters[0].cluster.g_sockets[0].socket.dcache.g_cache_wrap[0].cache_wrap.g_bypass.cache_bypass.mem_bus_out_arb.req_arb/g_input_select.g_arbiter.g_out_buf[1].out_buf/genblk1.genblk1.g_eb2.stream_buffer/_8311_/Z (MUX2_X1)
+   0.000    3.092 ^ mem_req_addr[0] (out)
+            3.092   data arrival time
+
+   1.250    1.250   clock ext_clk (rise edge)
+   0.000    1.250   clock network delay (ideal)
+   0.000    1.250   clock reconvergence pessimism
+  -0.062    1.188   output external delay
+            1.188   data required time
+-----------------------------------------------------------
+            1.188   data required time
+           -3.092   data arrival time
+-----------------------------------------------------------
+           -1.905   slack (VIOLATED)
+
+
+Startpoint: reset (input port clocked by ext_clk)
+Endpoint: _139515_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: min
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock ext_clk (rise edge)
+   0.000    0.000   clock network delay (ideal)
+   0.062    0.062 ^ input external delay
+   0.000    0.062 ^ reset (in)
+   0.004    0.067 v _090920_/ZN (NOR2_X1)
+   0.000    0.067 v _139515_/D (DFF_X1)
+            0.067   data arrival time
+
+   0.000    0.000   clock clk (rise edge)
+   0.000    0.000   clock network delay (ideal)
+   0.025    0.025   clock uncertainty
+   0.000    0.025   clock reconvergence pessimism
+            0.025 ^ _139515_/CK (DFF_X1)
+   0.001    0.026   library hold time
+            0.026   data required time
+-----------------------------------------------------------
+            0.026   data required time
+           -0.067   data arrival time
+-----------------------------------------------------------
+            0.040   slack (MET)
+
+
+Startpoint: g_clusters[0].cluster.g_sockets[0].socket.g_mem_bus_if[0].g_i0.mem_arb.req_arb/g_input_select.g_arbiter.g_out_buf[0].out_buf/genblk1.genblk1.g_eb2.stream_buffer/_8966_
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: mem_req_addr[42] (output port clocked by ext_clk)
+Path Group: ext_clk
+Path Type: min
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.000    0.000   clock network delay (ideal)
+   0.000    0.000 ^ g_clusters[0].cluster.g_sockets[0].socket.g_mem_bus_if[0].g_i0.mem_arb.req_arb/g_input_select.g_arbiter.g_out_buf[0].out_buf/genblk1.genblk1.g_eb2.stream_buffer/_8966_/CK (DFF_X1)
+   0.077    0.077 v g_clusters[0].cluster.g_sockets[0].socket.g_mem_bus_if[0].g_i0.mem_arb.req_arb/g_input_select.g_arbiter.g_out_buf[0].out_buf/genblk1.genblk1.g_eb2.stream_buffer/_8966_/Q (DFF_X1)
+   0.000    0.077 v mem_req_addr[42] (out)
+            0.077   data arrival time
+
+   0.000    0.000   clock ext_clk (rise edge)
+   0.000    0.000   clock network delay (ideal)
+   0.000    0.000   clock reconvergence pessimism
+  -0.062   -0.062   output external delay
+           -0.062   data required time
+-----------------------------------------------------------
+           -0.062   data required time
+           -0.077   data arrival time
+-----------------------------------------------------------
+            0.140   slack (MET)
+
+
+INFO: SAIF_FILE not provided (or not found); power will be vectorless/default.
+STA done.
+TIME sta               stage=18172:58:59  total=61604:51:24
+
+DONE. Top: Vortex  |  RUN_SYNTH=1  RUN_MAP=1  RUN_STA=1
+TOTAL ELAPSED: 61606:09:10

@@ -1,0 +1,2626 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vortex Konfigürasyon Taraması — Çalışma Kılavuzu</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:0}img{max-width:100%}</style>
+</head>
+<body>
+<style>
+  :root {
+    --ground:      #F6F7F9;
+    --surface:     #FFFFFF;
+    --surface-2:   #EEF1F5;
+    --ink:         #16202B;
+    --ink-soft:    #58656F;
+    --ink-faint:   #8A96A1;
+    --rule:        #DDE3EA;
+    --rule-strong: #C3CCD6;
+    --chrome:      #2A4A66;
+
+    --ax-warp:   #2E6F9E;
+    --ax-thread: #A85B34;
+    --ax-core:   #6660A0;
+    --ax-cache:  #4A7A5C;
+
+    --warn:      #8A6D1F;
+    --warn-bg:   #FBF4E0;
+    --good:      #3F7A55;
+
+    --term-bg:   #1B242E;
+    --term-ink:  #D6DEE6;
+    --term-dim:  #7E8C99;
+
+    --font-display: ui-monospace, "SF Mono", "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    --font-body: Charter, "Bitstream Charter", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    --measure: 68ch;
+    --step--1: 0.855rem;
+    --step-0:  1.0625rem;
+    --step-1:  1.25rem;
+    --step-2:  1.5rem;
+    --step-3:  1.95rem;
+    --step-4:  2.6rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground:      #0F141A;
+      --surface:     #161D25;
+      --surface-2:   #1D262F;
+      --ink:         #E3E9EF;
+      --ink-soft:    #99A6B2;
+      --ink-faint:   #6C7A87;
+      --rule:        #27313B;
+      --rule-strong: #3A4650;
+      --chrome:      #8FBBDD;
+
+      --ax-warp:   #7FBEE6;
+      --ax-thread: #E09B70;
+      --ax-core:   #A8A2E0;
+      --ax-cache:  #8FC3A2;
+
+      --warn:      #D9B24A;
+      --warn-bg:   #2A2415;
+      --good:      #7FBF97;
+
+      --term-bg:   #0A0E13;
+      --term-ink:  #C9D3DC;
+      --term-dim:  #6A7885;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground:      #0F141A;
+    --surface:     #161D25;
+    --surface-2:   #1D262F;
+    --ink:         #E3E9EF;
+    --ink-soft:    #99A6B2;
+    --ink-faint:   #6C7A87;
+    --rule:        #27313B;
+    --rule-strong: #3A4650;
+    --chrome:      #8FBBDD;
+    --ax-warp:   #7FBEE6;
+    --ax-thread: #E09B70;
+    --ax-core:   #A8A2E0;
+    --ax-cache:  #8FC3A2;
+    --warn:      #D9B24A;
+    --warn-bg:   #2A2415;
+    --good:      #7FBF97;
+    --term-bg:   #0A0E13;
+    --term-ink:  #C9D3DC;
+    --term-dim:  #6A7885;
+  }
+
+  :root[data-theme="light"] {
+    --ground:      #F6F7F9;
+    --surface:     #FFFFFF;
+    --surface-2:   #EEF1F5;
+    --ink:         #16202B;
+    --ink-soft:    #58656F;
+    --ink-faint:   #8A96A1;
+    --rule:        #DDE3EA;
+    --rule-strong: #C3CCD6;
+    --chrome:      #2A4A66;
+    --ax-warp:   #2E6F9E;
+    --ax-thread: #A85B34;
+    --ax-core:   #6660A0;
+    --ax-cache:  #4A7A5C;
+    --warn:      #8A6D1F;
+    --warn-bg:   #FBF4E0;
+    --good:      #3F7A55;
+    --term-bg:   #1B242E;
+    --term-ink:  #D6DEE6;
+    --term-dim:  #7E8C99;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--step-0);
+    line-height: 1.68;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 90rem;
+    margin: 0 auto;
+    padding: 0 1.25rem 6rem;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .col {
+    max-width: var(--measure);
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  /* ---------- masthead ---------- */
+
+  .masthead {
+    border-bottom: 2px solid var(--ink);
+    padding: 3.5rem 0 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+  .masthead .eyebrow {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    margin-bottom: 1.4rem;
+  }
+  .masthead h1 {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    line-height: 1.12;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.9rem;
+    text-wrap: balance;
+  }
+  .masthead .standfirst {
+    font-size: var(--step-1);
+    line-height: 1.55;
+    color: var(--ink-soft);
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  .spec-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    margin: 2.25rem 0 0;
+  }
+  .spec-strip div {
+    background: var(--surface);
+    padding: 0.75rem 0.85rem;
+  }
+  .spec-strip dt {
+    font-family: var(--font-ui);
+    font-size: 0.66rem;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 0.25rem;
+  }
+  .spec-strip dd {
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  /* ---------- toc ---------- */
+
+  nav.toc {
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    padding: 1.25rem 1.4rem;
+    margin: 2.5rem auto 3.5rem;
+  }
+  nav.toc h2 {
+    font-family: var(--font-ui);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 0.9rem;
+    font-weight: 600;
+  }
+  nav.toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.1rem;
+    counter-reset: toc;
+  }
+  nav.toc li { counter-increment: toc; }
+  nav.toc a {
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    color: var(--ink);
+    text-decoration: none;
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.28rem 0;
+    border-bottom: 1px solid transparent;
+  }
+  nav.toc a::before {
+    content: counter(toc, decimal-leading-zero);
+    font-family: var(--font-display);
+    color: var(--ink-faint);
+    font-size: 0.8rem;
+    flex: none;
+  }
+  nav.toc a:hover { color: var(--chrome); border-bottom-color: var(--rule-strong); }
+  nav.toc a:focus-visible { outline: 2px solid var(--chrome); outline-offset: 2px; }
+
+  /* ---------- sections ---------- */
+
+  section { margin-bottom: 4rem; }
+
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    border-top: 1px solid var(--ink);
+    padding-top: 0.7rem;
+    margin-bottom: 1.5rem;
+  }
+  .sec-num {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    color: var(--ink-faint);
+    letter-spacing: 0.06em;
+    flex: none;
+    padding-top: 0.35rem;
+  }
+  .sec-head h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  h3 {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 2.25rem 0 0.75rem;
+    text-wrap: balance;
+  }
+  h4 {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 600;
+    margin: 1.5rem 0 0.5rem;
+  }
+
+  p { margin: 0 0 1.05rem; text-wrap: pretty; }
+  p:last-child { margin-bottom: 0; }
+
+  strong { font-weight: 700; color: var(--ink); }
+  em { font-style: italic; }
+
+  a { color: var(--chrome); }
+
+  ul, ol { margin: 0 0 1.05rem; padding-left: 1.35rem; }
+  li { margin-bottom: 0.4rem; }
+  li:last-child { margin-bottom: 0; }
+
+  code {
+    font-family: var(--font-display);
+    font-size: 0.88em;
+    background: var(--surface-2);
+    padding: 0.1em 0.34em;
+    border-radius: 2px;
+    border: 1px solid var(--rule);
+  }
+
+  /* ---------- terminal blocks ---------- */
+
+  .term {
+    border: 1px solid var(--rule-strong);
+    background: var(--term-bg);
+    margin: 1.35rem 0;
+    overflow: hidden;
+  }
+  .term-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    background: color-mix(in srgb, var(--term-bg) 82%, #FFFFFF);
+    border-bottom: 1px solid color-mix(in srgb, var(--term-bg) 60%, #FFFFFF);
+    padding: 0.4rem 0.7rem;
+  }
+  .term-label {
+    font-family: var(--font-ui);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--term-dim);
+  }
+  .term-copy {
+    font-family: var(--font-ui);
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    color: var(--term-dim);
+    background: transparent;
+    border: 1px solid var(--term-dim);
+    border-radius: 2px;
+    padding: 0.16rem 0.55rem;
+    cursor: pointer;
+    flex: none;
+  }
+  .term-copy:hover { color: var(--term-ink); border-color: var(--term-ink); }
+  .term-copy:focus-visible { outline: 2px solid var(--term-ink); outline-offset: 2px; }
+  .term-copy[data-done="1"] { color: var(--good); border-color: var(--good); }
+
+  .term pre {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    overflow-x: auto;
+    font-family: var(--font-display);
+    font-size: 0.83rem;
+    line-height: 1.62;
+    color: var(--term-ink);
+    tab-size: 2;
+  }
+  .term pre .c { color: var(--term-dim); }
+  .term pre .k { color: color-mix(in srgb, var(--ax-warp) 78%, #FFFFFF); }
+  .term pre .v { color: color-mix(in srgb, var(--ax-cache) 72%, #FFFFFF); }
+
+  /* ---------- callouts ---------- */
+
+  .callout {
+    border: 1px solid var(--rule-strong);
+    border-left: 4px solid var(--chrome);
+    background: var(--surface);
+    padding: 1.1rem 1.25rem;
+    margin: 1.6rem 0;
+  }
+  .callout > h4 { margin-top: 0; color: var(--chrome); }
+  .callout.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+  .callout.warn > h4 { color: var(--warn); }
+
+  .rule-box {
+    border: 1px solid var(--ink);
+    padding: 1.1rem 1.25rem;
+    margin: 1.6rem 0;
+    background: var(--surface);
+  }
+  .rule-box > h4 { margin-top: 0; color: var(--ink); }
+
+  .measured {
+    border: 1px solid var(--good);
+    border-left: 4px solid var(--good);
+    background: color-mix(in srgb, var(--good) 7%, transparent);
+    padding: 1rem 1.15rem;
+    margin: 1.6rem 0;
+  }
+  .measured > h4 { margin-top: 0; color: var(--good); }
+  .measured > *:last-child { margin-bottom: 0; }
+  .measured .tw { margin: 0.85rem 0; }
+  .measured .tw table { background: var(--surface); }
+
+  td.num, th.num { text-align: right; }
+  .win { color: var(--good); font-weight: 700; }
+  .flat { color: var(--ink-faint); }
+
+  /* ---------- hierarchy diagram ---------- */
+
+  .hier {
+    border: 1px solid var(--rule-strong);
+    background: var(--surface);
+    padding: 1.25rem;
+    margin: 1.5rem 0;
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    overflow-x: auto;
+  }
+  .hier .lvl {
+    border: 1px solid var(--rule-strong);
+    padding: 0.6rem 0.75rem;
+    margin-top: 0.55rem;
+    min-width: 17rem;
+  }
+  .hier .lvl:first-child { margin-top: 0; }
+  .hier .tag {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+  }
+  .hier .mod { font-weight: 600; }
+  .hier .mult {
+    font-family: var(--font-ui);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    padding: 0.05rem 0.4rem;
+    border-radius: 2px;
+    border: 1px solid currentColor;
+  }
+  .hier .note {
+    font-family: var(--font-ui);
+    font-size: 0.74rem;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .m-core   { color: var(--ax-core); }
+  .m-warp   { color: var(--ax-warp); }
+  .m-thread { color: var(--ax-thread); }
+  .m-cache  { color: var(--ax-cache); }
+
+  /* ---------- tables ---------- */
+
+  .tw { overflow-x: auto; margin: 1.5rem 0; border: 1px solid var(--rule); }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-family: var(--font-ui);
+    font-size: 0.86rem;
+    background: var(--surface);
+    font-variant-numeric: tabular-nums;
+  }
+  thead th {
+    text-align: left;
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 600;
+    padding: 0.6rem 0.7rem;
+    border-bottom: 1px solid var(--rule-strong);
+    white-space: nowrap;
+    background: var(--surface-2);
+  }
+  tbody td, tbody th {
+    padding: 0.55rem 0.7rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+    text-align: left;
+    font-weight: 400;
+  }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: none; }
+  tbody th { font-weight: 600; white-space: nowrap; }
+  td code, th code { background: transparent; border: none; padding: 0; }
+
+  tr.ref-row { background: var(--surface-2); }
+  tr.ref-row th::after {
+    content: " ◂ referans";
+    font-family: var(--font-ui);
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    font-weight: 400;
+  }
+
+  .chip {
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 1px;
+    margin-right: 0.4rem;
+    vertical-align: baseline;
+  }
+
+  /* fill-in cells */
+  input.cell {
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    width: 100%;
+    min-width: 4.5rem;
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--rule-strong);
+    color: var(--ink);
+    padding: 0.1rem 0.15rem;
+  }
+  input.cell:focus {
+    outline: none;
+    border-bottom: 1px solid var(--chrome);
+    background: color-mix(in srgb, var(--chrome) 8%, transparent);
+  }
+
+  /* ---------- experiment cards ---------- */
+
+  .exp {
+    border: 1px solid var(--rule-strong);
+    background: var(--surface);
+    margin: 1.75rem 0;
+  }
+  .exp-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 0.9rem;
+    padding: 0.85rem 1.15rem;
+    border-bottom: 1px solid var(--rule-strong);
+    border-left: 4px solid var(--ink-faint);
+  }
+  .exp[data-axis="warp"]   .exp-head { border-left-color: var(--ax-warp); }
+  .exp[data-axis="thread"] .exp-head { border-left-color: var(--ax-thread); }
+  .exp[data-axis="core"]   .exp-head { border-left-color: var(--ax-core); }
+  .exp[data-axis="cache"]  .exp-head { border-left-color: var(--ax-cache); }
+
+  .exp-id {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .exp-head h3 {
+    font-size: var(--step-1);
+    margin: 0;
+    flex: 1 1 14rem;
+  }
+  .exp-cost {
+    font-family: var(--font-ui);
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .exp-body { padding: 1.15rem; }
+  .exp-body > *:first-child { margin-top: 0; }
+  .exp-body > *:last-child { margin-bottom: 0; }
+  .exp-body .term { margin-left: 0; margin-right: 0; }
+
+  /* ---------- checklist ---------- */
+
+  .track {
+    border: 1px solid var(--rule-strong);
+    background: var(--surface);
+    padding: 1.25rem;
+  }
+  .track-bar {
+    height: 5px;
+    background: var(--surface-2);
+    border: 1px solid var(--rule);
+    margin-bottom: 1.1rem;
+    overflow: hidden;
+  }
+  .track-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--chrome);
+    transition: width 0.25s ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .track-fill { transition: none; }
+  }
+  .track ul { list-style: none; margin: 0; padding: 0; }
+  .track li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--font-ui);
+    font-size: 0.88rem;
+    margin: 0;
+  }
+  .track li:last-child { border-bottom: none; }
+  .track input[type="checkbox"] {
+    margin-top: 0.28rem;
+    accent-color: var(--chrome);
+    flex: none;
+  }
+  .track label { cursor: pointer; }
+  .track .est {
+    margin-left: auto;
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    color: var(--ink-faint);
+    white-space: nowrap;
+    padding-left: 0.75rem;
+  }
+  .track li:has(input:checked) label { color: var(--ink-faint); text-decoration: line-through; }
+  .track-count {
+    font-family: var(--font-ui);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 0.6rem;
+  }
+
+  /* ---------- misc ---------- */
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    margin: 1.25rem 0;
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .close {
+    border-top: 2px solid var(--ink);
+    margin-top: 4rem;
+    padding-top: 1.25rem;
+    font-family: var(--font-ui);
+    font-size: 0.8rem;
+    color: var(--ink-faint);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    justify-content: space-between;
+  }
+
+  @media (min-width: 62rem) {
+    .masthead h1 { font-size: 3.1rem; }
+  }
+</style>
+
+<div class="page">
+<div class="col">
+
+  <header class="masthead">
+    <div class="eyebrow">
+      <span>Vortex GPGPU</span>
+      <span>rtlsim · OpenCL</span>
+      <span>Çalışma Kılavuzu</span>
+      <span>Ağustos 2026</span>
+    </div>
+    <h1>Konfigürasyon Taraması</h1>
+    <p class="standfirst">
+      Warp, thread, çekirdek, küme ve önbellek düğmelerini tek tek değiştirip
+      performansın nasıl tepki verdiğini ölçmek. Bu belge deneyleri senin
+      yerine yapmaz — sırasını, sebebini ve okunuşunu öğretir.
+    </p>
+
+    <dl class="spec-strip">
+      <div><dt>Sürücü</dt><dd>rtlsim</dd></div>
+      <div><dt>İş yükü</dt><dd>OpenCL</dd></div>
+      <div><dt>Değişken</dt><dd>6 düğme</dd></div>
+      <div><dt>Deney</dt><dd>6 adım</dd></div>
+      <div><dt>Durum</dt><dd>6 / 6 bitti</dd></div>
+      <div><dt>Kalan</dt><dd>rapor</dd></div>
+    </dl>
+
+    <div class="callout" style="margin-top: 2rem;">
+      <h4>Bu sürümde ne değişti</h4>
+      <p>
+        <strong>Altı deneyin de sonucu geldi.</strong> Boş hücre kalmadı;
+        yeşil kutuların hepsi gerçek ölçüm. Üç şey bu sürümde eklendi:
+        Deney 1'in doyum noktası (<code>warps=16</code>), Deney 2'nin
+        <code>sgemm2</code> taraması ve Deney 5'in küme düzeni.
+      </p>
+      <p>
+        Bölüm 06'daki <strong>IPC tuzağı artık uydurma sayılarla değil,
+        kendi ölçümünle anlatılıyor</strong> — Deney 2 tuzağın ders kitabı
+        örneğini üretti. Bulgu sayısı altıdan yediye çıktı: küme sonucu
+        beklenmedik çıktı ve kendi başlığını hak etti.
+      </p>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <h2>İçindekiler</h2>
+    <ol>
+      <li><a href="#s1">Donanım hiyerarşisi — düğmeler nereye basıyor</a></li>
+      <li><a href="#s2">Düğme haritası</a></li>
+      <li><a href="#s3">Deney tasarımının üç kuralı</a></li>
+      <li><a href="#s4">Komutun anatomisi</a></li>
+      <li><a href="#s5">Çıktıyı okumak — metrik sözlüğü</a></li>
+      <li><a href="#s6">IPC tuzağı</a></li>
+      <li><a href="#s7">Deneyler</a></li>
+      <li><a href="#s8">Sonuç tablosu</a></li>
+      <li><a href="#s9">Yorumlama — yedi bulgu</a></li>
+      <li><a href="#s10">Tuzaklar ve hata çözümü</a></li>
+      <li><a href="#s11">Çalışma sırası</a></li>
+    </ol>
+  </nav>
+
+  <!-- ============ 1 ============ -->
+  <section id="s1">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <h2>Donanım hiyerarşisi — düğmeler nereye basıyor</h2>
+    </div>
+
+    <p>
+      Bir düğmeyi çevirmeden önce onun donanımın <em>hangi katmanına</em>
+      dokunduğunu bilmen gerekiyor. Aksi halde altı düğmeyi de "paralellik"
+      diye tek torbaya atar, çıkan sayıları yorumlayamazsın.
+    </p>
+
+    <p>Vortex şöyle kurulu — bu yapıyı RTL kaynağından doğrulayabilirsin:</p>
+
+    <div class="hier">
+      <div class="lvl">
+        <div class="tag">
+          <span class="mod">Vortex.sv</span>
+          <span class="mult m-core">× NUM_CLUSTERS</span>
+        </div>
+        <div class="note">En üst kat. Kümeleri ve varsa L3 önbelleğini barındırır.</div>
+
+        <div class="lvl">
+          <div class="tag">
+            <span class="mod">VX_cluster.sv</span>
+            <span class="mult m-core">× NUM_SOCKETS</span>
+          </div>
+          <div class="note">
+            NUM_SOCKETS = NUM_CORES ÷ SOCKET_SIZE &nbsp;·&nbsp; L2 önbelleği bu katta
+          </div>
+
+          <div class="lvl">
+            <div class="tag">
+              <span class="mod">VX_socket.sv</span>
+              <span class="mult m-cache">× SOCKET_SIZE</span>
+            </div>
+            <div class="note">Bir soketteki çekirdekler L1 (I$/D$) önbelleğini paylaşır</div>
+
+            <div class="lvl">
+              <div class="tag">
+                <span class="mod">VX_core.sv</span>
+                <span class="mult m-warp">NUM_WARPS</span>
+                <span class="mult m-thread">NUM_THREADS</span>
+              </div>
+              <div class="note">
+                Fetch → Decode → Issue → Execute → Commit.
+                Warp = eşzamanlı komut akışı, Thread = SIMD lane
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <h4>En sık yapılan hata</h4>
+      <p>
+        <code>--cores</code> <strong>küme başına</strong> düşen çekirdek
+        sayısıdır, toplam değil. Toplam çekirdek şudur:
+      </p>
+      <p style="font-family: var(--font-display); font-size: 0.95rem;">
+        toplam = NUM_CLUSTERS × NUM_CORES
+      </p>
+      <p>
+        Yani <code>--clusters=2 --cores=4</code> yazarsan <strong>sekiz</strong>
+        çekirdek kurmuş olursun. Tablona toplam sütunu koy, sonra kendine
+        kızmazsın.
+      </p>
+    </div>
+
+    <h3>Kendin doğrula</h3>
+    <p>
+      Bana inanma, kaynağa bak. Bu dört komut yukarıdaki şemanın her katmanını
+      tek tek kanıtlar:
+    </p>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="term-label">hiyerarşiyi doğrula</span>
+        <button class="term-copy" type="button">kopyala</button>
+      </div>
+<pre><span class="c"># Varsayılan konfigürasyon — 5 sayı burada</span>
+sed -n '1,20p' ~/vortex/VX_config.toml
+
+<span class="c"># NUM_SOCKETS nasıl türetiliyor</span>
+grep -n "NUM_SOCKETS" ~/vortex/hw/rtl/VX_gpu_pkg.sv
+
+<span class="c"># Kümeyi kim üretiyor</span>
+grep -rn "VX_cluster #" ~/vortex/hw/rtl/
+
+<span class="c"># blackbox hangi bayrağı hangi makroya çeviriyor</span>
+sed -n '66,74p' ~/vortex/ci/blackbox.sh</pre>
+    </div>
+
+    <p>
+      Son komut özellikle önemli: bayrakların gerçekten hangi
+      <code>VX_CFG_*</code> makrosuna dönüştüğünü orada görürsün. Bu, ileride
+      "bayrak işe yaramadı" dediğinde bakacağın ilk yer.
+    </p>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section id="s2">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <h2>Düğme haritası</h2>
+    </div>
+
+    <p>
+      Altı düğme, üç ayrı hikâye. Renkler bu belge boyunca tutarlı: her eksen
+      her yerde aynı renkle gösteriliyor.
+    </p>
+
+    <div class="legend">
+      <span><span class="chip" style="background: var(--ax-warp)"></span>warp ekseni</span>
+      <span><span class="chip" style="background: var(--ax-thread)"></span>thread ekseni</span>
+      <span><span class="chip" style="background: var(--ax-core)"></span>çekirdek / küme ekseni</span>
+      <span><span class="chip" style="background: var(--ax-cache)"></span>önbellek ekseni</span>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Bayrak</th>
+            <th>Katman</th>
+            <th>Ne yapar</th>
+            <th>Donanım bedeli</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><span class="chip" style="background: var(--ax-thread)"></span><code>--threads=N</code></th>
+            <td>çekirdek içi</td>
+            <td>SIMD genişliği — ALU/LSU/FPU lane sayısı</td>
+            <td><strong>Yüksek</strong></td>
+          </tr>
+          <tr>
+            <th><span class="chip" style="background: var(--ax-warp)"></span><code>--warps=N</code></th>
+            <td>çekirdek içi</td>
+            <td>Eşzamanlı bağımsız komut akışı</td>
+            <td>Düşük</td>
+          </tr>
+          <tr>
+            <th><span class="chip" style="background: var(--ax-core)"></span><code>--cores=N</code></th>
+            <td>küme içi</td>
+            <td>Çekirdek kopyası (küme başına)</td>
+            <td><strong>Çok yüksek</strong></td>
+          </tr>
+          <tr>
+            <th><span class="chip" style="background: var(--ax-core)"></span><code>--clusters=N</code></th>
+            <td>en üst</td>
+            <td>Küme kopyası</td>
+            <td><strong>En yüksek</strong></td>
+          </tr>
+          <tr>
+            <th><span class="chip" style="background: var(--ax-cache)"></span><code>--l2cache</code></th>
+            <td>küme içi</td>
+            <td>Soketler arası paylaşımlı önbellek</td>
+            <td>Orta (bellek)</td>
+          </tr>
+          <tr>
+            <th><span class="chip" style="background: var(--ax-cache)"></span><code>--l3cache</code></th>
+            <td>en üst</td>
+            <td>Kümeler arası paylaşımlı önbellek</td>
+            <td>Orta (bellek)</td>
+          </tr>
+          <tr>
+            <th><span class="chip" style="background: var(--ax-cache)"></span><code>SOCKET_SIZE</code></th>
+            <td>küme içi</td>
+            <td>Kaç çekirdeğin L1 paylaştığı — <em>bayrağı yok</em></td>
+            <td>Negatif (paylaşım)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Son satırın blackbox bayrağı yok. Onu, FPU deneyinde öğrendiğin yöntemle
+      doğrudan makro olarak geçiyorsun — blackbox dışarıdan gelen
+      <code>CONFIGS</code> değişkenini koruyor:
+    </p>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="term-label">bayrağı olmayan düğme</span>
+        <button class="term-copy" type="button">kopyala</button>
+      </div>
+<pre>CONFIGS=<span class="v">"-DVX_CFG_SOCKET_SIZE=2"</span> \
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm --cores=4 --perf=1</pre>
+    </div>
+
+    <h3>Her düğmenin kendi hikâyesi</h3>
+
+    <h4><span class="chip" style="background: var(--ax-warp)"></span>warp — beklemeyi gizler</h4>
+    <p>
+      Bir warp bellekten veri beklerken zamanlayıcı başka bir warp'ı çalıştırır.
+      Boşa geçecek cycle'lar dolar. <code>instrs</code>
+      <strong>değişmez</strong> (aynı iş, aynı komut sayısı), ama
+      <code>cycles</code> düşer. Donanım neredeyse hiç büyümez — sadece
+      zamanlayıcı ve yazmaç dosyası. <strong>Neredeyse bedava kazanç</strong>,
+      ama yalnızca ortada bekleme varsa.
+    </p>
+
+    <h4><span class="chip" style="background: var(--ax-thread)"></span>thread — işi genişletir</h4>
+    <p>
+      Bir komut aynı anda N veri üzerinde çalışır. Aynı iş daha az komutla
+      biter: <code>instrs</code> <strong>düşer</strong> — warp'tan ayıran işaret
+      budur. <code>cycles</code> de düşer ama donanım belirgin büyür.
+      Dallanma varsa <code>simt_util</code> düşer, yani lane'ler boş çalışır.
+      <strong>Bedeli olan kazanç.</strong>
+    </p>
+
+    <h4><span class="chip" style="background: var(--ax-core)"></span>cores / clusters — işi bölüştürür</h4>
+    <p>
+      Bağımsız çekirdekler işin farklı parçalarını alır. İdeal durumda 2 çekirdek
+      cycles'ı yarıya indirir — indirmez, çünkü bellek paylaşılıyor. Buradan
+      çıkacak asıl kavram <strong>ölçeklenme verimi</strong>:
+    </p>
+    <p style="font-family: var(--font-display); font-size: 0.92rem; padding-left: 1rem; border-left: 2px solid var(--ax-core);">
+      verim = (1 çekirdek cycles) ÷ (N çekirdek cycles) ÷ N
+    </p>
+    <p>
+      1.0 mükemmel ölçeklenme demektir. 0.6 çıkarsa %60 verim — kalanı bellek
+      darboğazına gitmiştir. Bu sayı hocanın ilgisini çeker, çünkü GPU
+      tasarımının asıl sorusu tam olarak budur.
+    </p>
+
+    <h4><span class="chip" style="background: var(--ax-cache)"></span>l2 / l3 — paylaşılanı yakınlaştırır</h4>
+    <p>
+      Bu ikisinin bir ön koşulu var ve bilmezsen zaman kaybedersin:
+    </p>
+
+    <div class="rule-box">
+      <h4>Önbellek kuralı</h4>
+      <p>
+        <strong>L2</strong> küme içindeki çekirdekleri birleştirir →
+        <code>--cores</code> 1'den büyük olmalı.<br>
+        <strong>L3</strong> kümeleri birleştirir →
+        <code>--clusters</code> 1'den büyük olmalı.
+      </p>
+      <p>
+        Tek çekirdekte <code>--l2cache</code> neredeyse hiçbir şey yapmaz —
+        paylaşacak kimse yoktur. Ölçer, fark göremez, "L2 işe yaramıyor" diye
+        yanlış sonuca varırsın. <strong>Önbellek deneyi her zaman çiftlidir:</strong>
+        aynı çekirdek sayısında biri açık, biri kapalı.
+      </p>
+    </div>
+
+    <p>
+      Küçük bir ayrıntı, ama tasarımcıların ne beklediğini gösteriyor —
+      <code>VX_config.toml:378</code>:
+    </p>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="term-label">VX_config.toml</span>
+      </div>
+<pre>VX_DBG_STALL_TIMEOUT = 100000 * (1 &lt;&lt; (L2_ENABLED + L3_ENABLED))</pre>
+    </div>
+
+    <p>
+      Önbellek açılınca kilitlenme zaman aşımı otomatik ikiye katlanıyor. Yani
+      Vortex ekibi bile "L2 varsa gecikmeler uzar" diye ayarlamış.
+      <code>vecadd</code> deneyinde gördüğün <code>cycles=100000</code> zaman
+      aşımı işte bu sayının kendisi.
+    </p>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section id="s3">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <h2>Deney tasarımının üç kuralı</h2>
+    </div>
+
+    <p>
+      Bu üç kural olmadan topladığın veri kullanılamaz. Hocan sana bunları
+      sormasa bile, raporunda uyulduğu görülürse iş ciddiye alınır.
+    </p>
+
+    <h3>Kural 1 — Tek değişken</h3>
+    <p>
+      Bir deneyde <strong>sadece bir şeyi</strong> değiştir, geri kalanı sabit
+      tut.
+    </p>
+    <p>
+      Yanlış: <code>warps=2 threads=2</code> → <code>warps=8 threads=8</code>.
+      Cycles düştü — neden? Warp'tan mı, thread'den mi? Bilemezsin. Bu koşu çöp,
+      üstelik 16 dakikanı yedi.
+    </p>
+    <p>
+      Doğru: thread'i 4'te sabitle, warp'ı 1 → 2 → 4 → 8 diye yürüt. Şimdi tek
+      bir sebep var, sonuç ona atfedilebilir.
+    </p>
+
+    <h3>Kural 2 — Referans nokta</h3>
+    <p>
+      İki tarama yapacaksın. İkisinin içinde de <strong>aynı</strong>
+      konfigürasyon bulunsun — <code>warps=4, threads=4</code>. Bu koşunun
+      sonucu iki taramada da <em>aynı çıkmalı</em>.
+    </p>
+    <p>
+      Çıkmıyorsa bir yerde hata var: yanlış bayrak, farklı uygulama boyutu,
+      unutulmuş bir <code>CONFIGS</code>. Referans nokta senin kontrol
+      mekanizman — ölçüm bilimi böyle yapılır.
+    </p>
+
+    <h3>Kural 3 — Zıt karakterde iki iş yükü</h3>
+    <p>
+      Tek uygulamayla çalışırsan gördüğün eğilimin genel mi yoksa o uygulamaya
+      özel mi olduğunu bilemezsin.
+    </p>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr><th>Uygulama</th><th>Karakteri</th><th>Hangi eksen için</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><code>opencl/bfs</code></th>
+            <td>integer · bellek + dallanma</td>
+            <td><span class="chip" style="background: var(--ax-warp)"></span><strong>warp</strong> — sürekli bellek bekliyor, gizlenecek bol gecikme var</td>
+          </tr>
+          <tr>
+            <th><code>opencl/sgemm</code></th>
+            <td>float · yoğun hesap</td>
+            <td><span class="chip" style="background: var(--ax-core)"></span><strong>çekirdek</strong> — iş öğeleri bağımsız, temiz bölüşülüyor</td>
+          </tr>
+          <tr>
+            <th><code>opencl/sgemm2</code></th>
+            <td>float · tiled, <code>__local</code> bellekli</td>
+            <td><span class="chip" style="background: var(--ax-thread)"></span><strong>thread</strong> — iş grubu 4×4=16, lane'leri dolduruyor</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Üçü de farklı karakterde — kasıtlı olarak. Tek uygulamayla çalışırsan
+      "şu düğme her zaman iyidir" gibi yanlış bir genellemeye varırsın.
+    </p>
+
+    <h3>Kural 4 — İş yükü o ekseni ölçebiliyor mu?</h3>
+
+    <p>
+      Bu kural ölçüm sırasında öğrenildi ve <strong>40 dakika kurtardı.</strong>
+      Bir uygulamayı bir eksene atamadan önce, o ekseni gerçekten kullanıp
+      kullanmadığını kontrol et.
+    </p>
+
+    <p>
+      Thread ekseni için bakılacak yer OpenCL <strong>iş grubu boyutu</strong>.
+      Kernel'i başlatan çağrıda geçiyor:
+    </p>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="term-label">iş grubu boyutunu kontrol et</span>
+        <button class="term-copy" type="button">kopyala</button>
+      </div>
+<pre>grep -n <span class="v">"local_work_size\|local_size\["</span> ~/vortex/tests/opencl/*/main.cc</pre>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Uygulama</th><th>İş grubu</th><th>Thread ekseni ölçülebilir mi</th></tr></thead>
+        <tbody>
+          <tr><th><code>sgemm</code></th><td><code>{1, 1}</code></td><td><strong>Hayır</strong> — grup başına tek iş öğesi, warp'a 1 thread düşer</td></tr>
+          <tr><th><code>vecadd</code>, <code>saxpy</code></th><td><code>{1}</code></td><td><strong>Hayır</strong> — aynı sorun</td></tr>
+          <tr><th><code>sgemm2</code></th><td><code>{4, 4}</code> = 16</td><td><strong>Evet</strong> — 4 warp × 4 thread tam doluyor</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <h4>Ölçümde bunun karşılığı: <code>simt_util</code></h4>
+      <p>
+        <code>sgemm</code> koşularında bu satır çıktı:
+      </p>
+      <p style="font-family: var(--font-display); font-size: 0.85rem;">
+        simt_util=1.0 (25%) &nbsp;&nbsp; divergent=0 (rate=0%)
+      </p>
+      <p>
+        <strong>4 lane'in sadece 1'i çalışıyor.</strong> Ve sebep dallanma
+        değil — <code>divergent=0</code>. Sebep geometri: iş grubu tek öğe
+        olduğu için warp'a tek thread düşüyor, kalan üç lane maskeli.
+      </p>
+      <p>
+        Böyle bir iş yükünde thread'i 4'ten 8'e çıkarırsan
+        <code>simt_util</code> %12.5'e iner ve kazanç sıfıra yakın olur —
+        üstelik <strong>+%80.6 alan</strong> ödeyerek. Ölçtüğün şey "thread
+        ekseni işe yaramıyor" değil, "bu kernel lane kullanmıyor" olur.
+        İkisi çok farklı sonuçlar ama tabloda aynı görünürler.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section id="s4">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <h2>Komutun anatomisi</h2>
+    </div>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="term-label">temel kalıp</span>
+        <button class="term-copy" type="button">kopyala</button>
+      </div>
+<pre>cd ~/vortex/build
+
+./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                 --threads=4 --warps=4 --perf=1</pre>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Parça</th><th>İşlevi</th></tr></thead>
+        <tbody>
+          <tr><th><code>cd ~/vortex/build</code></th><td>Kaynak ağacı değil, <strong>build</strong> dizini. Kaynakta <code>config.mk</code> yok, komut çalışmaz.</td></tr>
+          <tr><th><code>--driver=rtlsim</code></th><td>Gerçek RTL simülatörü — hocanın istediği</td></tr>
+          <tr><th><code>--app=opencl/bfs</code></th><td>OpenCL yolundan bfs. <code>opencl/</code> ön ekini yazmazsan regression sürümünü çalıştırır.</td></tr>
+          <tr><th><code>--threads / --warps</code></th><td>Değiştireceğin düğmeler. <strong>Eşittir işareti şart</strong> — <code>--warps 8</code> çalışmaz.</td></tr>
+          <tr><th><code>--perf=1</code></th><td>Çekirdek performans sayaçlarını açar</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      <code>--perf=1</code> olmadan sadece <code>instrs / cycles / IPC</code>
+      alırsın. Sayaçlar açıkken sonucun <em>nedenini</em> de görürsün. Her
+      koşuda açık tut — maliyeti yok.
+    </p>
+
+    <h3>Çıktıyı kaybetme</h3>
+    <p>
+      En pahalı hata bu. Sekiz dakika bekliyorsun, sonuç ekranda akıp gidiyor,
+      terminal kapanıyor. Döngü kalıbı:
+    </p>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="term-label">döngü kalıbı</span>
+        <button class="term-copy" type="button">kopyala</button>
+      </div>
+<pre>cd ~/vortex/build
+
+<span class="k">for</span> W <span class="k">in</span> 1 2 4 8; <span class="k">do</span>
+  <span class="k">echo</span> <span class="v">"########## WARPS=$W ##########"</span>
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                   --threads=4 --warps=$W --perf=1 2&gt;&amp;1 | grep -E <span class="v">"PERF:"</span>
+<span class="k">done</span> 2&gt;&amp;1 | tee ~/sw_warps.log</pre>
+    </div>
+
+    <p>Burada öğrenmen gereken dört şey var:</p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Yapı</th><th>Ne işe yarıyor</th></tr></thead>
+        <tbody>
+          <tr><th><code>for W in 1 2 4 8</code></th><td><code>$W</code> sırayla bu değerleri alır, gövde dört kez çalışır</td></tr>
+          <tr><th><code>echo "##### $W #####"</code></th><td><strong>Etiket.</strong> Bu olmadan log'da hangi sonuç hangi koşuya ait ayırt edemezsin</td></tr>
+          <tr><th><code>2&gt;&amp;1</code></th><td>Hata çıktısını normal çıktıya katar — yoksa <code>grep</code> onları göremez</td></tr>
+          <tr><th><code>| tee dosya</code></th><td><strong>Hem ekrana basar hem dosyaya yazar.</strong> <code>&gt;</code> kullanırsan ilerlemeyi göremezsin</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Oturum kopmasın</h3>
+    <p>
+      Bu uzunlukta koşularda terminal kapanabilir. <code>nohup</code> ile arka
+      plana at:
+    </p>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="term-label">arka plana at</span>
+        <button class="term-copy" type="button">kopyala</button>
+      </div>
+<pre>nohup bash -c <span class="v">'cd ~/vortex/build &amp;&amp; for W in 1 2 4 8; do
+  echo "##### WARPS=$W #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+     --threads=4 --warps=$W --perf=1 2&gt;&amp;1 | grep -E "PERF:"
+done'</span> &gt; ~/sw_warps.log 2&gt;&amp;1 &amp;
+
+<span class="c"># ilerlemeyi izle — Ctrl+C izlemeyi bırakır, İŞİ DURDURMAZ</span>
+tail -f ~/sw_warps.log</pre>
+    </div>
+
+    <p>
+      Sondaki <code>&amp;</code> işi arka plana atar, <code>nohup</code> terminal
+      kapansa bile öldürülmesini engeller.
+    </p>
+
+    <div class="callout">
+      <h4>Bonus: paralel koşu</h4>
+      <p>
+        <code>blackbox.sh</code>'ın kendi <code>--nohup</code> bayrağı geçici bir
+        derleme dizini kullanıyor (<code>ci/blackbox.sh:126</code>). Bu, iki
+        koşuyu <em>aynı anda</em> çalıştırdığında birbirlerinin derleme
+        çıktısını bozmamasını sağlar. Sıralı döngüde gerekmez, ama iki
+        deneyi paralel başlatmak istersen bu bayrak olmadan ikisi de bozulur.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section id="s5">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <h2>Çıktıyı okumak — metrik sözlüğü</h2>
+    </div>
+
+    <p>
+      İlk koşundan sonra çıktıya bak ve <strong>hangi satırların geldiğini not
+      et</strong>. Beklediğin biçim:
+    </p>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="term-label">rtlsim --perf=1 çıktısı</span>
+      </div>
+<pre>PERF: core0: scheduler: idle=..%, occupancy=.., simt_util=..
+PERF: core0: stalls: fetch=..%, ibuf=..%, scrb=..%, opds=..%, alu=..%, lsu=..%, sfu=..%, fpu=..%
+PERF: core0: inst_mix: alu=..%, lsu=..%, sfu=..%, fpu=..%
+PERF: core0: branches: total=.., divergent=.. (rate=..%)
+PERF: core0: memory: ifetch_lat=.., load_lat=.., loads=.., stores=..
+PERF: instrs=.., cycles=.., IPC=..</pre>
+    </div>
+
+    <p>
+      <strong>Altı satır.</strong> Çok çekirdekli koşularda her çekirdek için
+      ayrı bir <code>core0/core1/...</code> bloğu, sonda da hepsinin toplamı
+      basılır. <strong>Karşılaştırmayı sondaki toplam satırdan yap</strong> —
+      çekirdek başına satırlar dağılımı görmek için.
+    </p>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr><th>Metrik</th><th>Ne söyler</th><th>Beklentin</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><code>cycles</code></th>
+            <td><strong>Asıl performans ölçüsü.</strong> Kaç saat vuruşu sürdü</td>
+            <td>Düşük = iyi</td>
+          </tr>
+          <tr>
+            <th><code>instrs</code></th>
+            <td>Kaç komut çalıştı</td>
+            <td>Thread artınca <strong>düşmeli</strong>, warp'ta sabit kalmalı</td>
+          </tr>
+          <tr>
+            <th><code>IPC</code></th>
+            <td>instrs ÷ cycles — verim oranı</td>
+            <td>Yorum aracı, <em>hedef değil</em></td>
+          </tr>
+          <tr>
+            <th><code>idle</code></th>
+            <td>Zamanlayıcının iş bulamadığı cycle oranı</td>
+            <td>Warp artınca düşmeli</td>
+          </tr>
+          <tr>
+            <th><code>occupancy</code></th>
+            <td>Aynı anda aktif warp sayısı</td>
+            <td>Warp ile birlikte artmalı</td>
+          </tr>
+          <tr>
+            <th><code>simt_util</code></th>
+            <td>Thread'lerin kaçı gerçekten iş yapıyor</td>
+            <td>Dallanma varsa düşer → boş lane</td>
+          </tr>
+          <tr>
+            <th><code>divergent</code></th>
+            <td>Warp içindeki thread'lerin ayrıştığı dallanmalar</td>
+            <td>Yüksekse simt_util düşük çıkar</td>
+          </tr>
+          <tr>
+            <th><code>load_lat</code></th>
+            <td>Veri bekleme gecikmesi</td>
+            <td>Yüksekse warp artırmak işe yarar</td>
+          </tr>
+          <tr>
+            <th><code>stalls: scrb</code></th>
+            <td>Veri bağımlılığı beklemesi (scoreboard)</td>
+            <td>Warp artınca <em>artar</em> — bu normal, aşağıya bak</td>
+          </tr>
+          <tr>
+            <th><code>stalls: lsu / fpu</code></th>
+            <td>Bellek / FPU kuyruğunun dolduğu oran</td>
+            <td>Yüksekse o birim darboğaz</td>
+          </tr>
+          <tr>
+            <th><code>inst_mix</code></th>
+            <td>Komutların birimlere dağılımı</td>
+            <td>İş yükünün karakterini söyler</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <h4><code>inst_mix</code> iş yükünü tanımanı sağlar</h4>
+      <p>Ölçülen iki uygulama:</p>
+      <p style="font-family: var(--font-display); font-size: 0.82rem;">
+        bfs&nbsp;&nbsp;&nbsp;alu=46% lsu=32% sfu=22% <strong>fpu=0%</strong><br>
+        sgemm&nbsp;alu=55% lsu=23% sfu=12% <strong>fpu=11%</strong>
+      </p>
+      <p>
+        <code>bfs</code>'te <code>fpu=0%</code> — saf integer. <code>sgemm</code>'de
+        %11 — gerçekten float kullanıyor. Bu satır, seçtiğin iş yükünün
+        beklediğin karakterde olduğunu <em>ölçerek</em> doğrular.
+      </p>
+    </div>
+
+    <div class="callout warn">
+      <h4>Simülatörler arası karşılaştırma yapma</h4>
+      <p>
+        <code>rtlsim</code> ve <code>simx</code> aynı uygulama için
+        <strong>çok farklı mutlak sayılar</strong> üretebilir — komut sayımları
+        aynı şeyi saymıyor olabilir. Bir tabloda ikisini karıştırırsan sonuç
+        anlamsız olur.
+      </p>
+      <p>
+        <strong>Kural:</strong> tüm karşılaştırmalar tek bir simülatör içinde
+        kalır. Sen baştan sona <code>rtlsim</code> kullanacaksın, sorun yok —
+        ama bunu bilerek yap.
+      </p>
+    </div>
+
+    <h3>Ters yönde giden metrikler yanıltmasın</h3>
+
+    <p>
+      Warp taramasında iki metrik <em>kötüleşiyor</em> gibi göründü.
+      İkisi de aslında beklenen davranış:
+    </p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Metrik</th><th class="num">warps=4</th><th class="num">warps=8</th><th>Okunuşu</th></tr></thead>
+        <tbody>
+          <tr>
+            <th><code>scrb</code> stall</th><td class="num">%33</td><td class="num">%79</td>
+            <td>Daha çok warp uçuyor → herhangi bir anda daha çoğu bir şey bekliyor. Ama zamanlayıcının koşturacak <em>başka</em> warp'ı var: <code>idle</code> %71→%49 indi. Darboğaz kaybolmadı, <strong>gizlendi</strong>.</td>
+          </tr>
+          <tr>
+            <th><code>load_lat</code></th><td class="num">11.91</td><td class="num">16.78</td>
+            <td>8 warp aynı anda daha çok istek gönderiyor, kuyrukta sıra uzuyor. Her istek geç dönüyor ama birim zamanda daha çoğu tamamlanıyor.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rule-box">
+      <h4>Gecikme–verim takası</h4>
+      <p>
+        İstek başına gecikme %41 arttı, buna rağmen toplam süre %43 azaldı.
+        Tek isteğin yavaşlaması, paralel istek sayısının artmasıyla fazlasıyla
+        telafi edildi.
+      </p>
+      <p>
+        Bu cümleyi kendi sayılarınla kurabiliyorsan sayıları okumayı
+        öğrenmişsin demektir. <strong>Bir metriğin yönü tek başına iyi ya da
+        kötü değildir</strong> — hangi metrikle birlikte hareket ettiğine bakılır.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ 6 ============ -->
+  <section id="s6">
+    <div class="sec-head">
+      <span class="sec-num">06</span>
+      <h2>IPC tuzağı</h2>
+    </div>
+
+    <p>
+      Bu belgedeki en önemli bölüm. Bu işte yapılan en yaygın hata burada ve
+      hocan sana özellikle IPC'ye bakmanı söylediği için, tuzağa düşme
+      ihtimalin yüksek.
+    </p>
+
+    <p style="font-family: var(--font-display); font-size: 1.05rem; padding: 0.75rem 0;">
+      IPC = instrs ÷ cycles
+    </p>
+
+    <p>
+      Thread sayısını 4'ten 8'e çıkardığını düşün. Her komut iki katı iş
+      yapıyor — yani aynı işi <em>yarısı kadar komutla</em> bitiriyorsun.
+      Payda küçülünce IPC de küçülür, tasarım kötüleşmemiş olsa bile.
+    </p>
+
+    <p>
+      Bunu anlatmak için uydurma sayı kullanmaya gerek yok; Deney 2 tam olarak
+      bu durumu üretti:
+    </p>
+
+    <div class="measured">
+      <h4>Ölçüldü — <code>sgemm2</code>, warps=4, n=128</h4>
+      <div class="tw">
+        <table>
+          <thead><tr><th></th><th class="num">threads = 4</th><th class="num">threads = 8</th><th>değişim</th></tr></thead>
+          <tbody>
+            <tr><th>instrs</th><td class="num">7 815 648</td><td class="num">3 908 064</td><td>tam yarıya indi</td></tr>
+            <tr><th>cycles</th><td class="num">30 449 559</td><td class="num">30 337 510</td><td class="flat">−%0.4 — yani aynı</td></tr>
+            <tr><th>IPC</th><td class="num">0.257</td><td class="num">0.129</td><td><strong>tam yarıya indi</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        IPC yarıya indi. Tasarım iki kat kötüleşti mi?
+        <strong>Hayır — hiçbir şey değişmedi.</strong> Süre aynı.
+      </p>
+      <p>
+        Sadece IPC'ye bakan biri "8 lane felaket" diye rapor yazar. Sadece
+        <code>cycles</code>'a bakan "fark yok" der. Doğru olan ikincisi, ve
+        aradaki fark bir tasarım kararını tersine çevirecek kadar büyük.
+      </p>
+    </div>
+
+    <p>
+      IPC bir <em>verim</em> ölçüsüdür, <em>hız</em> ölçüsü değil. Az sayıda
+      komutu yavaş bitirmek, çok sayıda komutu hızlı bitirmekle aynı süreyi
+      alabilir. IPC bunu göremez, çünkü payla payda birlikte değişir.
+    </p>
+
+    <div class="callout">
+      <h4>Ters yön de mümkün</h4>
+      <p>
+        Deney 3'te IPC 0.369'dan 1.452'ye <em>çıktı</em> ve bu sefer gerçekten
+        3.94× hızlanma vardı. Yani IPC bazen doğruyu söyler.
+      </p>
+      <p>
+        Ayırt etmenin tek yolu <code>instrs</code>'e bakmaktır:
+        <strong>çekirdek ekseninde sabit kaldı</strong> (19.87 M, üç koşuda da),
+        <strong>thread ekseninde yarıya indi.</strong> İşte bu yüzden üç sayıyı
+        birden kaydediyorsun — <code>instrs</code> olmadan IPC'nin ne anlattığını
+        bilemezsin.
+      </p>
+    </div>
+
+    <div class="rule-box">
+      <h4>Altın kural</h4>
+      <p>
+        Karşılaştırmayı <strong><code>cycles</code></strong> üzerinden yap.
+        IPC'yi yalnızca "neden böyle oldu" sorusunu cevaplarken kullan.
+      </p>
+      <p>
+        Her koşuda <strong>üçünü birden</strong> kaydet:
+        <code>instrs</code>, <code>cycles</code>, <code>IPC</code>. Yalnızca
+        IPC raporlarsan yanlış sonuca varırsın; üçünü birlikte raporlarsan
+        meselenin farkında olduğun görülür.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ 7 ============ -->
+  <section id="s7">
+    <div class="sec-head">
+      <span class="sec-num">07</span>
+      <h2>Deneyler</h2>
+    </div>
+
+    <p>
+      Altı deney. <strong>Sırayı bozma</strong> — her deney bir öncekinin
+      sonucuna dayanıyor. Özellikle 1 ve 2 bitmeden 3'e geçme: çok çekirdeğin
+      sonucunu yorumlayabilmen için tek çekirdeğin nasıl davrandığını bilmen
+      gerekiyor.
+    </p>
+
+    <!-- D1 -->
+    <div class="exp" data-axis="warp">
+      <div class="exp-head">
+        <span class="exp-id">Deney 1</span>
+        <h3>Warp taraması</h3>
+        <span class="exp-cost">ölçüldü · 3 koşu</span>
+      </div>
+      <div class="exp-body">
+        <h4>Amaç</h4>
+        <p>
+          Gecikme gizleme kapasitesinin sınırını bulmak. Warp eklemek bir yere
+          kadar fayda eder — <em>nereye kadar?</em>
+        </p>
+
+        <h4>Sabit tutulan</h4>
+        <p><code>threads=4</code>, tek çekirdek, önbellek kapalı.</p>
+
+        <div class="term">
+          <div class="term-bar">
+            <span class="term-label">deney 1</span>
+            <button class="term-copy" type="button">kopyala</button>
+          </div>
+<pre>cd ~/vortex/build
+
+<span class="k">for</span> W <span class="k">in</span> 4 8 16; <span class="k">do</span>
+  <span class="k">echo</span> <span class="v">"##### WARPS=$W #####"</span>
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                   --threads=4 --warps=$W --perf=1 2&gt;&amp;1 | grep -E <span class="v">"PERF:"</span>
+<span class="k">done</span> 2&gt;&amp;1 | tee ~/sw_warps.log</pre>
+        </div>
+
+        <div class="callout warn">
+          <h4>Neden 1 ve 2 ile başlamıyoruz</h4>
+          <p>
+            <code>tests/opencl/bfs/main.cc:18</code> iş grubu boyutunu koda
+            sabitlemiş:
+          </p>
+          <p style="font-family: var(--font-display); font-size: 0.85rem;">
+            #define MAX_THREADS_PER_BLOCK 16
+          </p>
+          <p>
+            Donanımın bir iş grubuna verebileceği kapasite ise
+            <code>NUM_WARPS × NUM_THREADS</code>. <code>threads=4</code> iken:
+          </p>
+          <div class="tw">
+            <table>
+              <thead><tr><th>warps</th><th class="num">kapasite</th><th>16 gerekiyor</th></tr></thead>
+              <tbody>
+                <tr><th>1</th><td class="num">4</td><td>✗ yetmiyor</td></tr>
+                <tr><th>2</th><td class="num">8</td><td>✗ yetmiyor</td></tr>
+                <tr><th>4</th><td class="num">16</td><td>✓ tam sığıyor</td></tr>
+                <tr><th>8</th><td class="num">32</td><td>✓</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            İlk iki değerde çekirdek <strong>hiç başlatılamaz</strong> ve tüm
+            sayaçlar sıfır döner. <code>instrs=0</code> bunun imzasıdır —
+            "yavaş çalıştı" değil, <strong>"hiç çalışmadı"</strong>.
+          </p>
+          <p>
+            <code>grep</code> OpenCL hata mesajını eleyeceği için sadece sıfır
+            dolu satırlar görürsün. <strong><code>instrs=0</code> gördüğün an
+            grep'i kaldır</strong> ve tek koşuyu çıplak çalıştır.
+          </p>
+        </div>
+
+        <h4>Neden bfs</h4>
+        <p>
+          Integer, bellek ve dallanma ağırlıklı (<code>inst_mix</code>:
+          <code>fpu=0%</code>, <code>lsu=32%</code>). Sürekli veri bekliyor —
+          warp'ın gizleyeceği bol miktarda bekleme var.
+        </p>
+
+        <div class="measured">
+          <h4>Ölçüldü</h4>
+          <div class="tw">
+            <table>
+              <thead>
+                <tr><th>warps</th><th class="num">instrs</th><th class="num">cycles</th><th class="num">hızlanma</th><th class="num">IPC</th><th class="num">idle</th><th class="num">scrb</th><th class="num">load_lat</th></tr>
+              </thead>
+              <tbody>
+                <tr><th>4</th><td class="num">1 207 643</td><td class="num">4 102 924</td><td class="num">1.00×</td><td class="num">0.294</td><td class="num">71%</td><td class="num">33%</td><td class="num">11.91</td></tr>
+                <tr><th>8</th><td class="num">1 215 323</td><td class="num win">2 347 744</td><td class="num win">1.748×</td><td class="num">0.518</td><td class="num">49%</td><td class="num">79%</td><td class="num">16.78</td></tr>
+                <tr><th>16</th><td class="num">1 230 683</td><td class="num">2 043 744</td><td class="num">2.008×</td><td class="num">0.602</td><td class="num">40%</td><td class="num">96%</td><td class="num">22.61</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <code>instrs</code> baştan sona %1.9 oynadı, yani sabit —
+            <em>aynı iş</em>. <code>simt_util</code> üç koşuda da 3.2 (%80),
+            hiç kıpırdamadı: thread'e dokunulmadığı için beklenen davranış,
+            eksenlerin bağımsız olduğunun kanıtı.
+          </p>
+
+          <h4>Doyum noktası</h4>
+          <p>
+            İki katına çıkarmanın bedeli her seferinde aynı, getirisi ise değil:
+          </p>
+          <p style="font-family: var(--font-display); font-size: 0.9rem; padding-left: 1rem; border-left: 2px solid var(--ax-warp);">
+            4 → 8&nbsp;&nbsp;<strong>+%74.8</strong><br>
+            8 → 16&nbsp;<strong>+%14.9</strong>
+          </p>
+          <p>
+            Doyum 8 ile 16 arasında. Sebebi <code>scrb</code> sütununda:
+            <strong>%33 → %79 → %96</strong>. Skorbord stall'ı doyuyor. %96'da
+            makine zaten neredeyse her çevrim bağımlılık bekliyor; 17. warp'ı
+            eklesen bekleme sırasına bir kişi daha katılmış olur.
+          </p>
+          <p>
+            <code>load_lat</code> da 11.91 → 22.61'e tırmandı. Warp eklemek
+            gecikmeyi <em>gizler</em>, <strong>kısaltmaz</strong> — aksine
+            çekişmeyi artırdığı için uzatır. Kazanç, gizlemenin uzamayı
+            geçtiği sürece devam eder; 16'da geçemez olmuş.
+          </p>
+          <div class="rule-box">
+            <h4>Karar</h4>
+            <p>
+              Bu iş yükü için <strong>8 warp</strong>. 16'nın getirdiği %14.9,
+              yazmaç dosyasını ve warp durumunu ikiye katlamanın bedelini
+              karşılamıyor.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- D2 -->
+    <div class="exp" data-axis="thread">
+      <div class="exp-head">
+        <span class="exp-id">Deney 2</span>
+        <h3>Thread taraması</h3>
+        <span class="exp-cost">ölçüldü · 4 koşu</span>
+      </div>
+      <div class="exp-body">
+        <h4>Amaç</h4>
+        <p>SIMD genişliğinin kazanç/maliyet oranını ölçmek.</p>
+
+        <h4>Sabit tutulan</h4>
+        <p><code>warps=4</code>, tek çekirdek, önbellek kapalı.</p>
+
+        <div class="term">
+          <div class="term-bar">
+            <span class="term-label">deney 2</span>
+            <button class="term-copy" type="button">kopyala</button>
+          </div>
+<pre><span class="k">for</span> T <span class="k">in</span> 1 2 4 8; <span class="k">do</span>
+  <span class="k">echo</span> <span class="v">"##### THREADS=$T #####"</span>
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm2 \
+                   --warps=4 --threads=$T --args=<span class="v">"-n128"</span> --perf=1 2&gt;&amp;1 | grep -E <span class="v">"PERF:"</span>
+<span class="k">done</span> 2&gt;&amp;1 | tee ~/sw_threads.log</pre>
+        </div>
+
+        <div class="callout warn">
+          <h4><code>sgemm</code> değil <code>sgemm2</code> — sebebi ölçüldü</h4>
+          <p>
+            Bu kılavuzun ilk sürümünde burada <code>opencl/sgemm</code>
+            yazıyordu. <strong>Yanlıştı.</strong> Deney 3'ün çıktısı sebebi
+            gösterdi: <code>sgemm</code> koşularında <code>simt_util=1.0 (25%)</code>
+            çıkıyor — lane'lerin dörtte üçü zaten boş.
+          </p>
+          <p>
+            Sebep <code>tests/opencl/sgemm/main.cc:228</code> →
+            <code>local_work_size[2] = {1, 1}</code>. Her iş grubu tek iş öğesi,
+            dolayısıyla warp'a tek thread düşüyor.
+          </p>
+          <p>
+            <code>sgemm2</code> ise gerçek tiled bir kernel:
+            <code>local_size = {TILE_SIZE, TILE_SIZE}</code> ve
+            <code>TILE_SIZE=4</code> (<code>common.h:4</code>) → grup başına
+            <strong>16 iş öğesi</strong>, 4 warp × 4 thread tam doluyor.
+            Üstelik <code>__local</code> bellek kullanıyor, yani lane'ler arası
+            veri paylaşımı da var.
+          </p>
+          <p>
+            Matris boyutu <code>TILE_SIZE</code>'ın katı olmalı
+            (<code>main.cc:173</code>) — 128 uygun.
+          </p>
+        </div>
+
+        <div class="callout warn">
+          <h4>T=1 ve T=2 yine sıfır döndü — aynı sebep</h4>
+          <p>
+            <code>sgemm2</code> iş grubu 16 iş öğesi istiyor. Kapasite
+            <code>warps × threads</code>:
+          </p>
+          <div class="tw">
+            <table>
+              <thead><tr><th>threads</th><th class="num">kapasite</th><th>16 gerekiyor</th></tr></thead>
+              <tbody>
+                <tr><th>1</th><td class="num">4</td><td>✗ — <code>instrs=0</code></td></tr>
+                <tr><th>2</th><td class="num">8</td><td>✗ — <code>instrs=0</code></td></tr>
+                <tr><th>4</th><td class="num">16</td><td>✓ tam sığıyor</td></tr>
+                <tr><th>8</th><td class="num">32</td><td>✓</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Deney 1'deki <code>bfs</code> hatasının aynısı, farklı sayılarla.
+            <strong>Geçerli nokta iki tane: T=4 ve T=8.</strong> İki nokta bir
+            eğilim çizmeye yeter mi? Bu durumda yeter — çünkü aradaki fark
+            yorum gerektirmeyecek kadar keskin.
+          </p>
+        </div>
+
+        <div class="measured">
+          <h4>Ölçüldü</h4>
+          <div class="tw">
+            <table>
+              <thead>
+                <tr><th>threads</th><th class="num">instrs</th><th class="num">cycles</th><th class="num">IPC</th><th class="num">simt_util</th><th class="num">loads</th><th class="num">load_lat</th></tr>
+              </thead>
+              <tbody>
+                <tr><th>4</th><td class="num">7 815 648</td><td class="num">30 449 559</td><td class="num">0.257</td><td class="num">4.0 (100%)</td><td class="num">7 831 696</td><td class="num">24.62</td></tr>
+                <tr><th>8</th><td class="num">3 908 064</td><td class="num flat">30 337 510</td><td class="num">0.129</td><td class="num">8.0 (100%)</td><td class="num">7 831 840</td><td class="num">48.10</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4>Donanım tarafı kusursuz çalıştı</h4>
+          <p>
+            Uygulama seçimi doğruydu: <code>simt_util</code> her iki koşuda da
+            <strong>%100</strong>. Lane'lerin hepsi dolu, tek bir maskeli şerit
+            yok. <code>instrs</code> tam yarıya indi (oran 1.99987), dallanma
+            sayısı da öyle (950 344 → 475 208). SIMD tam olarak yapması
+            gerekeni yaptı.
+          </p>
+
+          <h4>Ama süre değişmedi</h4>
+          <p>
+            <code>cycles</code> 30 449 559 → 30 337 510. <strong>%0.4.</strong>
+            Cevap <code>loads</code> sütununda ve ilk bakışta garip görünüyor:
+          </p>
+          <p style="font-family: var(--font-display); font-size: 0.88rem; padding-left: 1rem; border-left: 2px solid var(--ax-thread);">
+            7 831 696 → 7 831 840&nbsp;&nbsp;<span class="flat">(aynı)</span>
+          </p>
+          <p>
+            Sayaç komut değil, <strong>şerit isteği</strong> sayıyor. Load
+            komutu sayısı yarıya indi ama her komut artık 4 yerine 8 şerit
+            isteği üretiyor. Bellek sistemi tıpatıp aynı trafiği görüyor —
+            ve o trafik zaten doymuş durumda.
+          </p>
+          <p>
+            Doygunluğun imzası <code>load_lat</code>: 24.62 → <strong>48.10</strong>,
+            neredeyse tam iki katı. Kuyruk uzadı, servis hızı sabit kaldı.
+            <code>idle</code> de %74'ten %87'ye çıktı — zamanlayıcının
+            gönderecek komutu azaldı ama beklediği süre aynı kaldı.
+          </p>
+          <div class="rule-box">
+            <h4>Sonuç</h4>
+            <p>
+              <code>sgemm2</code> n=128'de <strong>bellek-bağımlı</strong>.
+              Hesap birimi eksik değil, veri akmıyor. Şerit eklemek bu
+              darboğazı çözmez — sadece daha geniş bir boruyla aynı musluğa
+              bağlanmış olursun.
+            </p>
+          </div>
+        </div>
+
+        <div class="measured">
+          <h4>Maliyet tarafı — sentez</h4>
+          <p>
+            Thread artırmak donanımı büyütür. Sentezle ölçüldü
+            (Nangate 45nm, FPU açık, sadece thread değişti):
+          </p>
+          <div class="term">
+            <div class="term-bar">
+              <span class="term-label">alan maliyeti</span>
+              <button class="term-copy" type="button">kopyala</button>
+            </div>
+<pre>cd ~/vortex/build/hw/syn/yosys
+make techmap PREFIX=t8 EXTRA_CONFIGS=-DVX_CFG_NUM_THREADS=8</pre>
+          </div>
+          <div class="tw">
+            <table>
+              <thead><tr><th>Ölçü</th><th class="num">threads=4</th><th class="num">threads=8</th><th class="num">Değişim</th></tr></thead>
+              <tbody>
+                <tr><th>Çip alanı (µm²)</th><td class="num">1 254 759</td><td class="num">2 265 566</td><td class="num"><strong>+%80.6</strong></td></tr>
+                <tr><th>Flip-flop</th><td class="num">106 900</td><td class="num">181 667</td><td class="num">+%70.0</td></tr>
+                <tr><th>SRAM (µm²)</th><td class="num">58 842</td><td class="num">67 466</td><td class="num">+%14.7</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            SIMD genişliği 2× oldu ama alan 2× olmadı — %80'de kaldı. Eksik
+            kalan %20 anlamlı: <strong>fetch, decode, scheduler, scoreboard,
+            CSR birimi tek kopya kalıyor.</strong> 8 lane'e de aynı kontrol
+            mantığı hizmet ediyor. SIMD'in var oluş sebebi tam olarak budur —
+            tek kontrol, çok veri yolu.
+          </p>
+          <p>
+            SRAM sadece %14.7 büyümüş, çünkü yazmaç dosyası genişledi ama L1
+            önbellekleri sabit kaldı.
+          </p>
+          <div class="rule-box">
+            <h4>Denklemin iki tarafı bir arada</h4>
+            <p style="font-family: var(--font-display); font-size: 1rem; text-align: center; padding: 0.4rem 0;">
+              +%80.6 alan &nbsp;→&nbsp; +%0.4 performans
+            </p>
+            <p>
+              Bu iş yükü için thread ekseni <strong>kötü bir yatırım</strong>.
+              Aynı transistörü çekirdek eksenine harcasan (Deney 3) %98.5
+              verimle dört kat hızlanıyorsun.
+            </p>
+            <p>
+              Dikkat: bu <em>"SIMD işe yaramaz"</em> demek değil.
+              <code>simt_util=%100</code> SIMD'in çalıştığını söylüyor. Cümle
+              şu olmalı: <strong>bu kernel bu boyutta bellek-bağımlı olduğu
+              için lane genişletmenin karşılığı yok.</strong> Daha küçük bir
+              matris ya da daha iyi <code>__local</code> kullanımıyla sonuç
+              değişebilir.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- D3 -->
+    <div class="exp" data-axis="core">
+      <div class="exp-head">
+        <span class="exp-id">Deney 3</span>
+        <h3>Çekirdek taraması</h3>
+        <span class="exp-cost">~60 dk · 3 koşu · ağır</span>
+      </div>
+      <div class="exp-body">
+        <h4>Amaç</h4>
+        <p>Ölçeklenme verimini ölçmek. 4 çekirdek gerçekten 4 kat mı?</p>
+
+        <div class="term">
+          <div class="term-bar">
+            <span class="term-label">deney 3</span>
+            <button class="term-copy" type="button">kopyala</button>
+          </div>
+<pre><span class="k">for</span> C <span class="k">in</span> 1 2 4; <span class="k">do</span>
+  <span class="k">echo</span> <span class="v">"##### CORES=$C #####"</span>
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                   --cores=$C --args=<span class="v">"-n128"</span> --perf=1 2&gt;&amp;1 | grep -E <span class="v">"PERF:"</span>
+<span class="k">done</span> 2&gt;&amp;1 | tee ~/sw_cores.log</pre>
+        </div>
+
+        <div class="callout warn">
+          <h4>Neden <code>--args="-n128"</code> eklendi</h4>
+          <p>
+            Bu deneyin en kritik noktası. 4 çekirdeğe verecek işin yoksa üçü boş
+            oturur ve "ölçeklenmiyor" sanırsın — aslında
+            <em>ölçmediğin bir şey</em> hakkında konuşuyorsundur.
+          </p>
+          <p>
+            <code>sgemm</code> matris boyutunu <code>-n</code> ile alıyor
+            (<code>main.cc:150</code>). Problemi büyüt ki çekirdekler dolsun.
+            <strong>Tüm çekirdek koşularında aynı <code>-n</code> değerini
+            kullan</strong>, yoksa karşılaştırma geçersiz.
+          </p>
+        </div>
+
+        <h4>Hesaplayacağın sayı</h4>
+        <p style="font-family: var(--font-display); font-size: 0.92rem;">
+          verim = cycles(1) ÷ cycles(N) ÷ N
+        </p>
+        <p>
+          1.0 mükemmel. 0.6 ise kazancın %40'ı bellek darboğazına gitmiş
+          demektir. Bu sayı raporunun en değerli satırı olacak.
+        </p>
+
+        <div class="measured">
+          <h4>Ölçüldü — ölçeklenme neredeyse mükemmel</h4>
+          <div class="tw">
+            <table>
+              <thead>
+                <tr><th>cores</th><th class="num">instrs</th><th class="num">cycles</th><th class="num">hızlanma</th><th class="num">verim</th><th class="num">IPC</th><th class="num">load_lat</th><th class="num">idle</th></tr>
+              </thead>
+              <tbody>
+                <tr><th>1</th><td class="num">19 874 272</td><td class="num">53 925 999</td><td class="num">1.00×</td><td class="num flat">—</td><td class="num">0.369</td><td class="num">17.39</td><td class="num">63%</td></tr>
+                <tr><th>2</th><td class="num">19 874 752</td><td class="num">26 978 742</td><td class="num">1.999×</td><td class="num win">%99.9</td><td class="num">0.737</td><td class="num">20.26</td><td class="num">63%</td></tr>
+                <tr><th>4</th><td class="num">19 875 712</td><td class="num">13 684 887</td><td class="num">3.941×</td><td class="num win">%98.5</td><td class="num">1.452</td><td class="num">23.31</td><td class="num">64%</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            <strong><code>instrs</code> sabit</strong> — 19.87M, değişim %0.007.
+            İş <em>bölüşülüyor</em>, kopyalanmıyor. Çekirdek başına düşen komut
+            tam olarak dörtte bire indi.
+          </p>
+          <p>
+            <strong>Çekişme var ama ısırmıyor.</strong> <code>load_lat</code>
+            %34 arttı (17.39 → 23.31), yani bellek yolunda gerçek bir kavga
+            var. Ama <code>idle</code> %63'ten %64'e çıktı — neredeyse hiç.
+            Çekirdekler zaten zamanın üçte ikisinde boş bekliyor; artan gecikme
+            bu boşluğun içine sığıyor.
+          </p>
+          <p>
+            <strong>IPC burada dürüst çalıştı</strong> (0.369 → 1.452, 3.93×)
+            çünkü <code>instrs</code> sabit kaldı. Thread ekseninde bu rahatlık
+            olmayacak — bölüm 06.
+          </p>
+          <p>
+            <strong>Tahmin:</strong> 8 veya 16 çekirdekte o %63'lük boşluk
+            dolar ve verim düşmeye başlar. Şu an darboğazın <em>eşiğindesin</em>,
+            geçmiş değilsin.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- D4 -->
+    <div class="exp" data-axis="cache">
+      <div class="exp-head">
+        <span class="exp-id">Deney 4</span>
+        <h3>L2 önbelleğinin etkisi</h3>
+        <span class="exp-cost">~25 dk · 1 yeni koşu</span>
+      </div>
+      <div class="exp-body">
+        <h4>Amaç</h4>
+        <p>
+          Deney 3'te verim düşük çıktıysa, sebep bellek çekişmesidir. L2 bunu ne
+          kadar kurtarıyor?
+        </p>
+
+        <div class="term">
+          <div class="term-bar">
+            <span class="term-label">deney 4 — çiftli karşılaştırma</span>
+            <button class="term-copy" type="button">kopyala</button>
+          </div>
+<pre><span class="c"># bu koşu Deney 3'ten zaten var — tekrarlamana gerek yok</span>
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                 --cores=4 --args=<span class="v">"-n128"</span> --perf=1 2&gt;&amp;1 | grep PERF:
+
+<span class="c"># yeni koşu: aynı her şey, sadece L2 açık</span>
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                 --cores=4 --args=<span class="v">"-n128"</span> --l2cache --perf=1 2&gt;&amp;1 | grep PERF:</pre>
+        </div>
+
+        <h4>Kural hatırlatması</h4>
+        <p>
+          Bu deney <strong>çok çekirdekli</strong> olmak zorunda. Tek çekirdekte
+          L2 açmanın ölçülebilir bir etkisi olmaz — bölüm 02'deki önbellek
+          kuralına bak.
+        </p>
+
+        <div class="measured">
+          <h4>Ölçüldü — L2 işini yaptı ama kimse fark etmedi</h4>
+          <div class="tw">
+            <table>
+              <thead><tr><th>Ölçü</th><th class="num">L2 yok</th><th class="num">L2 var</th><th class="num">Değişim</th></tr></thead>
+              <tbody>
+                <tr><th>cycles</th><td class="num">13 684 887</td><td class="num">13 497 674</td><td class="num">−%1.4</td></tr>
+                <tr><th>load_lat</th><td class="num">23.31</td><td class="num">15.77</td><td class="num win">−%32.3</td></tr>
+                <tr><th>IPC</th><td class="num">1.452</td><td class="num">1.473</td><td class="num">+%1.4</td></tr>
+                <tr><th>scrb stall</th><td class="num">%8</td><td class="num">%6</td><td class="num">düştü</td></tr>
+                <tr><th>instrs</th><td class="num">19 875 712</td><td class="num">19 875 712</td><td class="num flat">aynı</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            L2 bellek gecikmesini <strong>üçte bir kısalttı</strong> — bu ciddi
+            bir iyileşme. Toplam süreye yansıması ise %1.4.
+          </p>
+          <p>
+            Sebep yine <code>idle=63%</code>: çekirdekler zaten zamanın üçte
+            ikisinde boş bekliyordu. Gecikme kısalınca o boşluk biraz daha
+            büyüdü, hepsi bu. <strong>Gizlenmiş bir gecikmeyi kısaltmanın
+            görünür bir faydası olmaz.</strong>
+          </p>
+          <p>
+            Ölçeklenme verimi %98.5 → <strong>%99.9</strong> oldu. L2'nin
+            kazandırdığı tek şey, dört çekirdeğin son %1.5'lik kaybını
+            kapatmak.
+          </p>
+          <p>
+            Bu bir başarısızlık değil, <strong>bulgu</strong>: bu iş yükünde
+            çekirdekler birbiriyle veri paylaşmıyor, dolayısıyla paylaşımlı
+            önbelleğin kurtaracağı yer neredeyse yok. Deney 3'ün sonucunu
+            doğruluyor.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- D5 -->
+    <div class="exp" data-axis="core">
+      <div class="exp-head">
+        <span class="exp-id">Deney 5</span>
+        <h3>Aynı çekirdek, farklı düzen</h3>
+        <span class="exp-cost">ölçüldü</span>
+      </div>
+      <div class="exp-body">
+        <h4>Amaç</h4>
+        <p>
+          Bu deneyin fikri güzel: <strong>aynı donanım bütçesi, iki farklı
+          topoloji.</strong> Dört çekirdeği tek kümede toplamak mı iyi, iki
+          kümeye bölmek mi?
+        </p>
+
+        <div class="term">
+          <div class="term-bar">
+            <span class="term-label">deney 5</span>
+            <button class="term-copy" type="button">kopyala</button>
+          </div>
+<pre><span class="c"># A: tek küme, 4 çekirdek  → Deney 3'ten var</span>
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                 --cores=4 --args=<span class="v">"-n128"</span> --perf=1 2&gt;&amp;1 | grep PERF:
+
+<span class="c"># B: iki küme, ikişer çekirdek → yine toplam 4</span>
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                 --clusters=2 --cores=2 --args=<span class="v">"-n128"</span> --perf=1 2&gt;&amp;1 | grep PERF:</pre>
+        </div>
+
+        <h4>Neden ilginç</h4>
+        <p>
+          A'da dört çekirdek aynı bellek yolunu paylaşır. B'de iki ayrı kümenin
+          kendi yolu vardır ama aralarında haberleşme L3/bellek üzerinden gider.
+          Hangisinin kazandığı iş yükünün paylaşım desenine bağlı —
+          <strong>ve bu, cevabını önceden bilemeyeceğin türden bir soru.</strong>
+          İyi deney böyle olur.
+        </p>
+
+        <div class="measured">
+          <h4>Ölçüldü — beklenen olmadı</h4>
+          <div class="tw">
+            <table>
+              <thead>
+                <tr><th>düzen</th><th class="num">cycles</th><th class="num">IPC</th><th class="num">load_lat</th><th class="num">ifetch_lat</th><th class="num">scrb</th></tr>
+              </thead>
+              <tbody>
+                <tr><th>1 küme × 4 çekirdek</th><td class="num">13 684 887</td><td class="num">1.452</td><td class="num">23.31</td><td class="num">4.01</td><td class="num">8%</td></tr>
+                <tr><th>2 küme × 2 çekirdek</th><td class="num flat">13 684 617</td><td class="num">1.452</td><td class="num">23.78</td><td class="num">4.01</td><td class="num">9%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Fark <strong>270 çevrim</strong> — %0.002. Bu bir sonuç değil,
+            gürültü. <code>load_lat</code> ise 0.47 çevrim <em>kötüleşmiş</em>.
+          </p>
+          <p>
+            Sebep basit ve deneyin kurgusunda: <strong>L2 açılmadı.</strong>
+            Vortex'te küme, L2'yi sahiplenen katmandır (bölüm 01'deki şemaya
+            bak). L2 kapalıyken küme sınırı sadece fazladan bir hakem katmanı —
+            ne paylaşım getiriyor ne ayrıştırma. O 0.47 çevrim işte bu ekstra
+            sıçramanın bedeli.
+          </p>
+          <div class="rule-box">
+            <h4>Bu bir başarısızlık değil, kapsam düzeltmesi</h4>
+            <p>
+              Küme ekseni <strong>tek başına ölçülemez.</strong> Anlamlı hale
+              gelmesi için L2 ile birlikte kurulması gerekir — o zaman soru
+              "bir büyük L2 mi, iki küçük L2 mi?" olur ki bu gerçekten
+              cevabı bilinmeyen bir sorudur:
+            </p>
+            <div class="term">
+              <div class="term-bar">
+                <span class="term-label">deney 5b — isteğe bağlı</span>
+                <button class="term-copy" type="button">kopyala</button>
+              </div>
+<pre>./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                 --clusters=2 --cores=2 --l2cache \
+                 --args=<span class="v">"-n128"</span> --perf=1 2&gt;&amp;1 | grep PERF:</pre>
+            </div>
+            <p>
+              Karşılaştırma çifti Deney 4'ün L2'li koşusu (13 497 674 çevrim).
+              Deney 4 tek L2'yi dört çekirdeğe verdi; bu koşu iki L2'yi ikişer
+              çekirdeğe verir.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- D6 -->
+    <div class="exp" data-axis="cache">
+      <div class="exp-head">
+        <span class="exp-id">Deney 6</span>
+        <h3>Soket boyutu — L1 paylaşımı</h3>
+        <span class="exp-cost">ölçüldü</span>
+      </div>
+      <div class="exp-body">
+        <h4>Amaç</h4>
+        <p>
+          Dört çekirdek, ama ikişerli L1 paylaşımıyla. Paylaşmak yardım mı
+          ediyor, çekişme mi yaratıyor?
+        </p>
+
+        <div class="term">
+          <div class="term-bar">
+            <span class="term-label">deney 6</span>
+            <button class="term-copy" type="button">kopyala</button>
+          </div>
+<pre>CONFIGS=<span class="v">"-DVX_CFG_SOCKET_SIZE=2"</span> \
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm \
+                   --cores=4 --args=<span class="v">"-n128"</span> --perf=1 2&gt;&amp;1 | grep PERF:</pre>
+        </div>
+
+        <h4>Ne değişiyor</h4>
+        <p>
+          <code>VX_config.toml:195-196</code> önbellek sayısını
+          <strong>soket başına</strong> hesaplıyor:
+        </p>
+
+        <div class="term">
+          <div class="term-bar">
+            <span class="term-label">VX_config.toml</span>
+          </div>
+<pre>VX_CFG_NUM_ICACHES = up(SOCKET_SIZE / 4)
+VX_CFG_NUM_DCACHES = up(SOCKET_SIZE / 4)</pre>
+        </div>
+
+        <div class="tw">
+          <table>
+            <thead><tr><th></th><th class="num">SOCKET_SIZE=1</th><th class="num">SOCKET_SIZE=2</th></tr></thead>
+            <tbody>
+              <tr><th>NUM_SOCKETS</th><td class="num">4 / 1 = 4</td><td class="num">4 / 2 = 2</td></tr>
+              <tr><th>I$ per soket</th><td class="num">up(1/4) = 1</td><td class="num">up(2/4) = 1</td></tr>
+              <tr><th>Toplam L1</th><td class="num">4</td><td class="num">2</td></tr>
+              <tr><th>Çekirdek başına</th><td class="num">1 : 1</td><td class="num">1 : 2</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Ortak veri kullanılıyorsa paylaşım <strong>isabet oranını artırır</strong>;
+          kullanılmıyorsa çekirdekler birbirinin satırlarını atar ve
+          <strong>çekişme</strong> oluşur. Hangisi olduğu ölçülür.
+        </p>
+
+        <div class="measured">
+          <h4>Ölçüldü — paylaşım zarar verdi</h4>
+          <div class="tw">
+            <table>
+              <thead><tr><th>Ölçü</th><th class="num">SOCKET_SIZE=1</th><th class="num">SOCKET_SIZE=2</th><th class="num">Değişim</th></tr></thead>
+              <tbody>
+                <tr><th>cycles</th><td class="num">13 684 887</td><td class="num">16 138 209</td><td class="num"><strong>+%17.9</strong></td></tr>
+                <tr><th>ifetch_lat</th><td class="num">4.01</td><td class="num">6.01</td><td class="num"><strong>+%50</strong></td></tr>
+                <tr><th>load_lat</th><td class="num">23.31</td><td class="num">25.33</td><td class="num">+%8.7</td></tr>
+                <tr><th>IPC</th><td class="num">1.452</td><td class="num">1.232</td><td class="num">−%15.2</td></tr>
+                <tr><th>idle</th><td class="num">%64</td><td class="num">%69</td><td class="num">arttı</td></tr>
+                <tr><th>instrs</th><td class="num">19 875 712</td><td class="num">19 875 712</td><td class="num flat">aynı</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            <code>instrs</code> birebir aynı — aynı iş yapıldı, sadece daha
+            yavaş. Ölçeklenme verimi %98.5'ten <strong>%83.5</strong>'e düştü.
+          </p>
+
+          <p>
+            <strong>En çarpıcı ayrıntı:</strong> komut getirme, veri
+            getirmeden çok daha fazla zarar gördü. <code>ifetch_lat</code> %50
+            arttı, <code>load_lat</code> yalnızca %8.7.
+          </p>
+          <p>
+            Sebep <code>inst_mix</code>'te yazıyor: komut getirme <em>her
+            cycle</em> oluyor, yükleme ise komutların sadece %23'ü. I-cache'i
+            iki çekirdeğe paylaştırmak onu sürekli birbirinin satırlarını
+            atmaya zorluyor; D-cache'te bu baskı çok daha hafif.
+          </p>
+        </div>
+
+        <div class="rule-box">
+          <h4>Deney 4 ile birlikte oku</h4>
+          <p>
+            İkisi aynı şeyi iki yönden söylüyor:
+          </p>
+          <ul>
+            <li><strong>Deney 4</strong> — paylaşımı <em>artırmak</em> (L2 eklemek) neredeyse hiçbir şey kazandırmadı: +%1.4</li>
+            <li><strong>Deney 6</strong> — paylaşımı <em>zorlamak</em> (L1'i böldürmek) açıkça zarar verdi: −%17.9</li>
+          </ul>
+          <p>
+            Ortak sonuç: bu iş yükünde çekirdekler birbiriyle veri paylaşmıyor.
+            Paylaşımlı kaynak eklemek fayda etmiyor, mevcut özel kaynağı
+            paylaştırmak doğrudan zarar veriyor. <strong>Her çekirdeğin kendi
+            önbelleğine sahip olması bu iş yükü için doğru tasarım.</strong>
+          </p>
+          <p>
+            Üçünü de aynı sebep açıklıyor: <code>local_work_size={1,1}</code>
+            olduğu için her iş öğesi bağımsız çalışıyor. Deney 3'ün %98.5
+            verimi de buradan geliyor.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8 ============ -->
+  <section id="s8">
+    <div class="sec-head">
+      <span class="sec-num">08</span>
+      <h2>Sonuç tablosu</h2>
+    </div>
+
+    <p>
+      On bir koşunun tamamı, artı koşamayan iki konfigürasyon. Bu tablo raporun çekirdeği — hocaya göstereceğin
+      ilk şey burası olmalı, çünkü tek sayfada hangi düğmenin ne yaptığı
+      görünüyor.
+    </p>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>App</th><th>Clst</th><th>Cores</th><th>Toplam</th>
+            <th>Warps</th><th>Thr</th><th>L2</th>
+            <th>instrs</th><th>cycles</th><th>IPC</th><th>idle%</th><th>simt_util</th>
+          </tr>
+        </thead>
+        <tbody id="results">
+          <tr class="ref-row"><th>bfs</th><td>1</td><td>1</td><td>1</td><td>4</td><td>4</td><td>—</td>
+            <td class="num">1 207 643</td><td class="num">4 102 924</td><td class="num">0.294</td>
+            <td class="num">71%</td><td class="num">3.2 (80%)</td></tr>
+          <tr><th>bfs</th><td>1</td><td>1</td><td>1</td><td>8</td><td>4</td><td>—</td>
+            <td class="num">1 215 323</td><td class="num">2 347 744</td><td class="num">0.518</td>
+            <td class="num">49%</td><td class="num">3.2 (80%)</td></tr>
+          <tr><th>bfs</th><td>1</td><td>1</td><td>1</td><td>16</td><td>4</td><td>—</td>
+            <td class="num">1 230 683</td><td class="num">2 043 744</td><td class="num">0.602</td>
+            <td class="num">40%</td><td class="num">3.2 (80%)</td></tr>
+
+          <tr><th>sgemm2 ·128</th><td>1</td><td>1</td><td>1</td><td>4</td><td>1</td><td>—</td>
+            <td class="flat" style="text-align:center" colspan="5">koşmadı — kapasite 4 &lt; iş grubu 16</td></tr>
+          <tr><th>sgemm2 ·128</th><td>1</td><td>1</td><td>1</td><td>4</td><td>2</td><td>—</td>
+            <td class="flat" style="text-align:center" colspan="5">koşmadı — kapasite 8 &lt; iş grubu 16</td></tr>
+          <tr class="ref-row"><th>sgemm2 ·128</th><td>1</td><td>1</td><td>1</td><td>4</td><td>4</td><td>—</td>
+            <td class="num">7 815 648</td><td class="num">30 449 559</td><td class="num">0.257</td>
+            <td class="num">74%</td><td class="num">4.0 (100%)</td></tr>
+          <tr><th>sgemm2 ·128</th><td>1</td><td>1</td><td>1</td><td>4</td><td>8</td><td>—</td>
+            <td class="num">3 908 064</td><td class="num">30 337 510</td><td class="num">0.129</td>
+            <td class="num">87%</td><td class="num">8.0 (100%)</td></tr>
+
+          <tr><th>sgemm ·128</th><td>1</td><td>1</td><td>1</td><td>4</td><td>4</td><td>—</td>
+            <td class="num">19 874 272</td><td class="num">53 925 999</td><td class="num">0.369</td>
+            <td class="num">63%</td><td class="num">1.0 (25%)</td></tr>
+          <tr><th>sgemm ·128</th><td>1</td><td>2</td><td>2</td><td>4</td><td>4</td><td>—</td>
+            <td class="num">19 874 752</td><td class="num">26 978 742</td><td class="num">0.737</td>
+            <td class="num">63%</td><td class="num">1.0 (25%)</td></tr>
+          <tr><th>sgemm ·128</th><td>1</td><td>4</td><td>4</td><td>4</td><td>4</td><td>—</td>
+            <td class="num">19 875 712</td><td class="num">13 684 887</td><td class="num">1.452</td>
+            <td class="num">64%</td><td class="num">1.0 (25%)</td></tr>
+          <tr><th>sgemm ·128</th><td>1</td><td>4</td><td>4</td><td>4</td><td>4</td><td>✓</td>
+            <td class="num">19 875 712</td><td class="num">13 497 674</td><td class="num">1.473</td>
+            <td class="num">63%</td><td class="num">1.0 (25%)</td></tr>
+          <tr><th>sgemm ·128 <em>skt=2</em></th><td>1</td><td>4</td><td>4</td><td>4</td><td>4</td><td>—</td>
+            <td class="num">19 875 712</td><td class="num">16 138 209</td><td class="num">1.232</td>
+            <td class="num">69%</td><td class="num">1.0 (25%)</td></tr>
+          <tr><th>sgemm ·128</th><td>2</td><td>2</td><td>4</td><td>4</td><td>4</td><td>—</td>
+            <td class="num">19 875 712</td><td class="num">13 684 617</td><td class="num">1.452</td>
+            <td class="num">64%</td><td class="num">1.0 (25%)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Tablo tamamlandı. Gri satırlar referans noktalar — Kural 2'nin karşılığı.
+      Son üç <code>sgemm</code> satırı aynı toplam çekirdeği (4) üç farklı
+      düzenle veriyor: tek küme, ikişerli soket, iki küme.
+    </p>
+
+    <p>
+      İki sütunu yan yana oku, kılavuzun yarısı orada:
+    </p>
+
+    <ul>
+      <li>
+        <code>sgemm</code> bloğunda <code>simt_util</code> beş koşuda da
+        <strong>1.0 (25%)</strong> takılı — thread taramasının neden
+        <code>sgemm2</code>'ye taşındığı burada görünüyor.
+      </li>
+      <li>
+        <code>sgemm2</code> bloğunda <code>instrs</code> yarıya inerken
+        <code>cycles</code> yerinde duruyor — <strong>IPC tuzağının kendisi,
+        tek satırda.</strong>
+      </li>
+    </ul>
+
+    <div class="callout warn">
+      <h4>Boş satırların da bir anlamı var</h4>
+      <p>
+        <code>sgemm2</code>'nin ilk iki satırı boş değil,
+        <strong>"koşmadı"</strong> yazıyor. Aradaki fark önemli: ölçüm
+        eksikliği değil, <em>konfigürasyon sınırı</em>. Rapora ikisi farklı
+        yazılır. Bir tabloda boş hücre bırakırsan okuyan "unutmuş" der;
+        "koşmadı — sebebi şu" yazarsan sınırı bildiğin anlaşılır.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ 9 ============ -->
+  <section id="s9">
+    <div class="sec-head">
+      <span class="sec-num">09</span>
+      <h2>Yorumlama — yedi bulgu</h2>
+    </div>
+
+    <p>
+      Tablo doldu, elinde yedi bulgu var. Dikkat et: hiçbiri "IPC şu çıktı"
+      değil. Hepsi <strong>bir eğilim ve sebebi</strong>. IPC tek başına bulgu
+      değildir, bulguya giden sayıdır.
+    </p>
+
+    <p>
+      Aşağıdaki italik cümleler doğrudan rapora geçebilecek biçimde yazıldı.
+      Hepsi ölçüme dayanıyor; hiçbiri tahmin değil.
+    </p>
+
+    <h3>Bulgu 1 — Warp doyum noktası <span class="exp-cost">(ölçüldü)</span></h3>
+    <p>
+      Warp'ı artırdıkça <code>cycles</code> düşer, sonra durur. O nokta,
+      gecikmenin tamamen gizlendiği yerdir; ötesi boşa donanımdır.
+    </p>
+    <p style="border-left: 3px solid var(--ax-warp); padding-left: 0.9rem; font-style: italic;">
+      "4→8 warp <code>cycles</code>'ı 1.75× düşürdü; 8→16 yalnızca 1.15×.
+      Doyum 8 ile 16 arasında. Sebep skorbord stall'ının %33'ten %96'ya
+      tırmanması — makine artık gecikme değil, bağımlılık bekliyor.
+      <code>load_lat</code> 11.91'den 22.61'e çıktı: warp eklemek gecikmeyi
+      gizler, kısaltmaz."
+    </p>
+    <p>
+      Ayrıca kaydedilecek: bu iş yükünde <strong>warps &lt; 4 çalışmıyor</strong>,
+      çünkü kernel 16 iş öğelik grup istiyor. Bu bir konfigürasyon sınırı ve
+      rapora girer.
+    </p>
+
+    <h3>Bulgu 2 — Thread ekseni bu iş yükünde karşılıksız <span class="exp-cost">(ölçüldü)</span></h3>
+    <p>
+      Thread iki katına çıkınca ne kadar hızlandın, donanım ne kadar büyüdü?
+      Bu deneyde cevabın iki tarafı da net çıktı — ve ikisi birbirini tutmuyor.
+    </p>
+    <p style="border-left: 3px solid var(--ax-thread); padding-left: 0.9rem; font-style: italic;">
+      "4→8 thread çip alanını %80.6 büyüttü (1 254 759 → 2 265 566 µm²) ve
+      <code>cycles</code>'ı yalnızca %0.4 düşürdü. SIMD'in kendisi kusursuz
+      çalıştı — <code>simt_util</code> %100, <code>instrs</code> tam yarıya
+      indi — ama şerit isteği sayısı sabit kaldığı için bellek alt sistemi
+      aynı trafiği gördü. <code>load_lat</code> 24.62'den 48.10'a çıktı:
+      <code>sgemm2</code> n=128'de bellek-bağımlı."
+    </p>
+    <p>
+      İki cümle daha ekle. Birincisi: <strong>alan 2× değil %80 arttı</strong>,
+      çünkü kontrol mantığı (fetch/decode/scheduler/scoreboard) tek kopya
+      kalıyor — SIMD'in var oluş sebebi bu. İkincisi: bu sonuç
+      <em>"SIMD işe yaramaz"</em> demek değil, <strong>"bu kernel bu boyutta
+      lane'leri besleyemiyor"</strong> demek. İkisini karıştırma.
+    </p>
+
+    <h3>Bulgu 3 — Çok çekirdek ölçeklenme verimi <span class="exp-cost">(ölçüldü)</span></h3>
+    <p>
+      Bu, GPU tasarımının asıl sorusu. Verim 1.0'dan ne kadar uzaksa, bellek
+      alt sistemi o kadar darboğaz demektir.
+    </p>
+    <p style="border-left: 3px solid var(--ax-core); padding-left: 0.9rem; font-style: italic;">
+      "4 çekirdek 3.94× hızlandırdı — <strong>%98.5 verim</strong>. İş öğeleri
+      birbirinden bağımsız olduğu için bölüşme neredeyse kayıpsız.
+      <code>load_lat</code> %34 arttı, yani çekişme var; ama
+      <code>idle</code> %63 olduğundan toplam süreye yansımadı."
+    </p>
+
+    <h3>Bulgu 4 — L2 ne zaman işe yarıyor <span class="exp-cost">(ölçüldü)</span></h3>
+    <p style="border-left: 3px solid var(--ax-cache); padding-left: 0.9rem; font-style: italic;">
+      "4 çekirdekte L2, <code>load_lat</code>'ı %32 düşürdü ama
+      <code>cycles</code>'ı yalnızca %1.4. Ölçeklenme verimini %98.5'ten
+      %99.9'a çıkardı. Gecikme zaten gizlenmiş olduğu için kısaltmanın görünür
+      faydası olmadı."
+    </p>
+
+    <h3>Bulgu 5 — L1 paylaşımı zarar veriyor <span class="exp-cost">(ölçüldü)</span></h3>
+    <p style="border-left: 3px solid var(--ax-cache); padding-left: 0.9rem; font-style: italic;">
+      "Dört çekirdeği ikişerli soketlerde birleştirmek L1 sayısını 4'ten 2'ye
+      indirdi ve tasarımı <strong>%17.9 yavaşlattı</strong>; ölçeklenme verimi
+      %98.5'ten %83.5'e düştü. Kayıp ağırlıklı olarak komut getirmede:
+      <code>ifetch_lat</code> %50 arttı, <code>load_lat</code> yalnızca %8.7."
+    </p>
+    <p>
+      Bulgu 4 ile birlikte tek bir cümleye indirgenebilir: <strong>bu iş
+      yükünde çekirdekler veri paylaşmıyor.</strong> Paylaşımlı kaynak eklemek
+      fayda etmiyor (+%1.4), özel kaynağı paylaştırmak zarar veriyor (−%17.9).
+    </p>
+
+    <h3>Bulgu 6 — Bir iş yükü her ekseni ölçemez <span class="exp-cost">(ölçüldü)</span></h3>
+    <p>
+      Bu, plandan çıkmayan, ölçümden çıkan bir bulgu — ve en öğreticisi.
+    </p>
+    <p style="border-left: 3px solid var(--ink-faint); padding-left: 0.9rem; font-style: italic;">
+      "<code>sgemm</code> dört koşusunda da <code>simt_util=1.0 (25%)</code>
+      verdi, <code>divergent=0</code> ile birlikte. Sebep dallanma değil,
+      iş grubu geometrisi: <code>local_work_size={1,1}</code>. Bu iş yükü
+      çekirdek eksenini mükemmel ölçüyor ama thread eksenini hiç ölçemiyor."
+    </p>
+    <p>
+      Aynı özellik iki deneyde iki farklı anlam taşıyor: thread ekseninde
+      <em>kusur</em>, çekirdek ekseninde <em>avantaj</em> — iş öğeleri bağımsız
+      olduğu için bölüşme kayıpsız oluyor. Bir iş yükünün "iyi" ya da "kötü"
+      olması yoktur; <strong>hangi soruyu sorduğuna bağlıdır.</strong>
+    </p>
+
+    <h3>Bulgu 7 — Küme sınırı L2 olmadan anlamsız <span class="exp-cost">(ölçüldü)</span></h3>
+    <p>
+      Bu deney <em>null sonuç</em> verdi — ve null sonuç da sonuçtur, doğru
+      okunduğu sürece.
+    </p>
+    <p style="border-left: 3px solid var(--ax-core); padding-left: 0.9rem; font-style: italic;">
+      "Dört çekirdeği iki kümeye bölmek süreyi değiştirmedi (13 684 887 →
+      13 684 617, %0.002) ve <code>load_lat</code>'ı 0.47 çevrim kötüleştirdi.
+      Küme, Vortex'te L2'yi sahiplenen katmandır; L2 kapalıyken küme sınırı
+      yalnızca fazladan bir hakem katmanıdır."
+    </p>
+    <p>
+      Doğru okuma şu: <strong>küme ekseni tek başına ölçülemez.</strong> Bu
+      Bulgu 6'nın kardeşi — orada iş yükü ekseni ölçemiyordu, burada
+      konfigürasyon. Her ikisinde de ölçtüğün şey "eksen işe yaramıyor" değil,
+      "deney o ekseni göremiyor".
+    </p>
+
+    <div class="callout">
+      <h4>Üç eksenin tek cümlelik özeti</h4>
+      <p>
+        Bulguları rapora ayrı ayrı yazacaksın, ama sunumda tek cümleye
+        indirmen istenirse:
+      </p>
+      <p style="font-style: italic; padding-left: 0.9rem; border-left: 3px solid var(--ink);">
+        "Bu iş yükünde ölçek çekirdek ekseninden geliyor (%98.5 verim); thread
+        ve warp eksenleri bellek darboğazına çarpıyor; paylaşımı artırmak ise
+        doğrudan zarar veriyor (−%17.9)."
+      </p>
+      <p>
+        <strong>"Bellek bekleyen iş warp sever, hesap yapan iş lane sever"</strong>
+        genellemesinin bu ölçümlerde <em>yarısı</em> doğrulandı:
+        <code>bfs</code> warp'tan gerçekten fayda gördü, ama
+        <code>sgemm2</code> lane'den görmedi — çünkü o da bellek bekliyordu.
+        Genellemeyi kendi sayınla düzeltebiliyor olman, ezberlemiş olmandan
+        daha değerli.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ 10 ============ -->
+  <section id="s10">
+    <div class="sec-head">
+      <span class="sec-num">10</span>
+      <h2>Tuzaklar ve hata çözümü</h2>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Belirti</th><th>Sebebi ve çözümü</th></tr></thead>
+        <tbody>
+          <tr>
+            <th>Geçersiz konfigürasyon hatası</th>
+            <td>Warp ve thread <strong>2'nin kuvveti</strong> olmalı: 1, 2, 4, 8, 16. Ara değerler (3, 5, 6) hata verir.</td>
+          </tr>
+          <tr>
+            <th>Sayılar hiç değişmiyor</th>
+            <td>Bayrak geçmemiştir. <code>--warps=8</code> mi yazdın, <code>--warps 8</code> mı? <strong>Eşittir şart.</strong></td>
+          </tr>
+          <tr>
+            <th>Log'da sonuç yok</th>
+            <td><code>2&gt;&amp;1</code> koymayı unutmuşsundur; <code>grep</code> hata akışını göremez.</td>
+          </tr>
+          <tr>
+            <th>Çok uzun sürüyor</th>
+            <td>Önce <code>--app=demo</code> ile dene — küçük ve hızlı, eğilim aynı çıkar. Mutlak sayılar farklı olur.</td>
+          </tr>
+          <tr>
+            <th><code>scoreboard timeout</code></th>
+            <td>Bu konfigürasyonda kilitlenme var. <strong>Not al ve devam et</strong> — başarısız koşu da veridir.</td>
+          </tr>
+          <tr>
+            <th>4 çekirdek hiç hızlanmadı</th>
+            <td>İş yükü çekirdekleri doldurmuyor. <code>--args="-n128"</code> ile problemi büyüt.</td>
+          </tr>
+          <tr>
+            <th>Thread artıyor, <code>cycles</code> düşmüyor</th>
+            <td><code>simt_util</code>'e bak. Düşük ve sabitse lane'ler zaten boş — iş grubu boyutu yetersiz. Uygulamayı değiştir (bkz. bölüm 03, Kural 4). <code>divergent</code> de düşükse sorun dallanma değil, geometri.</td>
+          </tr>
+          <tr>
+            <th>L2 açtım, hiçbir şey değişmedi</th>
+            <td>Tek çekirdekte normal. Çok çekirdekliyse <code>load_lat</code>'a bak — düşmüşse L2 çalışıyor, <code>cycles</code>'a yansımıyorsa gecikme zaten gizleniyordu (<code>idle</code> yüksek).</td>
+          </tr>
+          <tr>
+            <th>Referans satırlar uyuşmuyor</th>
+            <td>Bir koşuda fazladan bayrak veya farklı <code>-n</code> kullanmışsındır. İkisini de tekrarla.</td>
+          </tr>
+          <tr>
+            <th><code>TOOLDIR not set</code></th>
+            <td>Yanlış dizindesin. <code>~/vortex/build</code> olmalı, kaynak ağacı değil.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rule-box">
+      <h4>Başarısız koşuyu silme</h4>
+      <p>
+        Kilitlenen veya hata veren bir konfigürasyon, çalışan bir konfigürasyon
+        kadar bilgi taşır. "Şu ayarda scoreboard timeout aldım" cümlesi
+        raporda durur — gizlersen ilerideki çalışmanı da yanıltırsın.
+      </p>
+    </div>
+
+    <h3>Simülasyon süresi neden patlıyor</h3>
+    <p>
+      4 çekirdeklik RTL, tek çekirdeğin dört katı kapı demek. Verilator hepsini
+      cycle cycle simüle ediyor. Ayrıca her farklı konfigürasyon RTL'i
+      <strong>baştan derliyor</strong> — donanım değişti, yeni bir C++ modeli
+      üretmek zorunda. Bu kaçınılmaz.
+    </p>
+    <p>
+      Bu yüzden hangi noktaları ölçeceğini önceden seçmek zorundasın. Rastgele
+      deneme lüksün yok. Her taramada 4-5 nokta eğilimi görmeye yeter; ara
+      noktalar yeni bilgi vermez.
+    </p>
+  </section>
+
+  <!-- ============ 11 ============ -->
+  <section id="s11">
+    <div class="sec-head">
+      <span class="sec-num">11</span>
+      <h2>Çalışma sırası</h2>
+    </div>
+
+    <p>
+      İşaretledikçe ilerlemeyi görürsün. Süreler rtlsim içindir ve derleme
+      dahildir.
+    </p>
+
+    <div class="track">
+      <div class="track-count"><span id="done">0</span> / <span id="total">0</span> tamamlandı</div>
+      <div class="track-bar"><div class="track-fill" id="fill"></div></div>
+      <ul id="checklist">
+        <li><input type="checkbox" id="c0" checked><label for="c0"><strong>Tek deneme koşusu</strong> — çıktının biçimini tanı</label><span class="est">bitti</span></li>
+        <li><input type="checkbox" id="c1" checked><label for="c1"><strong>Deney 1</strong> — warp taraması, bfs · <em>doyum 8 warp'ta</em></label><span class="est">bitti</span></li>
+        <li><input type="checkbox" id="c2" checked><label for="c2"><strong>Deney 3</strong> — çekirdek taraması, sgemm · <em>%98.5 verim</em></label><span class="est">bitti</span></li>
+        <li><input type="checkbox" id="c3" checked><label for="c3"><strong>Deney 4</strong> — L2 karşılaştırması · <em>load_lat −%32, cycles −%1.4</em></label><span class="est">bitti</span></li>
+        <li><input type="checkbox" id="c4" checked><label for="c4"><strong>Thread alan maliyeti</strong> — sentez · <em>+%80.6</em></label><span class="est">bitti</span></li>
+        <li><input type="checkbox" id="c5" checked><label for="c5"><strong>Deney 1'i kapat</strong> — <code>warps=16</code> · <em>+%14.9, doyum onaylandı</em></label><span class="est">bitti</span></li>
+        <li><input type="checkbox" id="c6" checked><label for="c6"><strong>Deney 2</strong> — thread taraması, <code>sgemm2</code> · <em>simt_util %100, cycles sabit</em></label><span class="est">bitti</span></li>
+        <li><input type="checkbox" id="c7" checked><label for="c7"><strong>Deney 6</strong> — soket boyutu · <em>−%17.9, paylaşım zarar verdi</em></label><span class="est">bitti</span></li>
+        <li><input type="checkbox" id="c8" checked><label for="c8"><strong>Deney 5</strong> — küme düzeni · <em>fark yok, L2 gerekiyor</em></label><span class="est">bitti</span></li>
+        <li><input type="checkbox" id="c9"><label for="c9"><strong>Yorum</strong> — yedi bulguyu 3-4 cümleyle yaz</label><span class="est">~30 dk</span></li>
+        <li><input type="checkbox" id="c10"><label for="c10"><strong>Deney 5b</strong> — <code>clusters=2 --l2cache</code> · <em>isteğe bağlı</em></label><span class="est">~25 dk</span></li>
+      </ul>
+    </div>
+
+    <div class="callout">
+      <h4>Altı deney bitti — sırada yazmak var</h4>
+      <p>
+        Ölçüm tarafı kapandı. Kalan iş, yedi bulguyu hocanın okuyacağı hale
+        getirmek. Sıralamayı <strong>şaşırtıcılığa göre</strong> yap, deney
+        numarasına göre değil: önce çekirdek verimi (%98.5), sonra soket
+        sonucu (−%17.9), sonra thread'in alan/fayda dengesizliği.
+      </p>
+      <p>
+        Deney 5b isteğe bağlı ama tek eksik parçayı kapatır: iki küçük L2'nin
+        tek büyük L2'ye karşı durumu. Zamanın varsa değer.
+      </p>
+    </div>
+
+    <p>
+      Ölçüm günlükleri <code>~/sw_warps.log</code>,
+      <code>~/sw_threads.log</code>, <code>~/sw_cores.log</code>. Bu sayfada
+      yazdıkların kaybolur — <strong>asıl kaydın o dosyalar.</strong>
+    </p>
+
+    <div class="callout">
+      <h4>Bu deneyde FPU açık kalıyor</h4>
+      <p>
+        Konfigürasyon taraması ile FPU kaldırma <strong>ayrı iki eksen</strong>.
+        İkisini aynı anda değiştirirsen hangi etkinin nereden geldiğini
+        ayıramazsın — bu, bölüm 03'teki tek değişken kuralının ta kendisi.
+        FPU çalışması bitti, sonuçları duruyor; bu tarama onun üstüne
+        <em>bağımsız</em> bir katman.
+      </p>
+    </div>
+  </section>
+
+  <div class="close">
+    <span>Vortex GPGPU · Konfigürasyon Taraması</span>
+    <span>Tolga Çınar · Ferrara stajı hazırlığı</span>
+  </div>
+
+</div>
+</div>
+
+<script>
+  // ---- kopyala düğmeleri ----
+  document.querySelectorAll(".term-copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var block = btn.closest(".term");
+      var pre = block ? block.querySelector("pre") : null;
+      if (!pre) return;
+      var text = pre.innerText;
+      var finish = function (ok) {
+        btn.textContent = ok ? "kopyalandı" : "seç ve kopyala";
+        btn.dataset.done = ok ? "1" : "";
+        setTimeout(function () {
+          btn.textContent = "kopyala";
+          btn.dataset.done = "";
+        }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { finish(true); },
+                                                 function () { finish(false); });
+      } else {
+        finish(false);
+      }
+    });
+  });
+
+  // ---- ilerleme çubuğu ----
+  var boxes = Array.prototype.slice.call(
+    document.querySelectorAll("#checklist input[type=checkbox]")
+  );
+  var doneEl = document.getElementById("done");
+  var totalEl = document.getElementById("total");
+  var fillEl = document.getElementById("fill");
+
+  if (totalEl) totalEl.textContent = String(boxes.length);
+
+  function refresh() {
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    if (doneEl) doneEl.textContent = String(n);
+    if (fillEl) fillEl.style.width = (boxes.length ? (n / boxes.length) * 100 : 0) + "%";
+  }
+
+  boxes.forEach(function (b) { b.addEventListener("change", refresh); });
+  refresh();
+</script>
+</body>
+</html>

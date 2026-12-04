@@ -1,0 +1,31 @@
+CONFIGS=-DVX_CFG_DCACHE_NUM_WAYS=8 -DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DPERF_ENABLE
+Running: CONFIGS="-DVX_CFG_DCACHE_NUM_WAYS=8 -DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DPERF_ENABLE" make -C ./ci/../sw/runtime/rtlsim > /dev/null
+Running: CONFIGS="-DVX_CFG_DCACHE_NUM_WAYS=8 -DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/opencl/bfs" run-rtlsim
+make: Entering directory '/home/tolgacnar/vortex/build/tests/opencl/bfs'
+CONFIGS="-DVX_CFG_DCACHE_NUM_WAYS=8 -DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DPERF_ENABLE"    make -C /home/tolgacnar/vortex/build/sw/runtime/rtlsim DESTDIR=/home/tolgacnar/vortex/build/sw/runtime
+make[1]: Entering directory '/home/tolgacnar/vortex/build/sw/runtime/rtlsim'
+DESTDIR=/home/tolgacnar/vortex/build/sw/runtime make -C /home/tolgacnar/vortex/build/sim/rtlsim /home/tolgacnar/vortex/build/sw/runtime/librtlsim.so
+make[2]: Entering directory '/home/tolgacnar/vortex/build/sim/rtlsim'
+make[2]: Leaving directory '/home/tolgacnar/vortex/build/sim/rtlsim'
+make[1]: Leaving directory '/home/tolgacnar/vortex/build/sw/runtime/rtlsim'
+LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:/home/tolgacnar/tools/pocl/lib:/home/tolgacnar/vortex/build/sw/runtime:/home/tolgacnar/tools/llvm-vortex/lib: POCL_VORTEX_XLEN=64 LLVM_PREFIX=/home/tolgacnar/tools/llvm-vortex POCL_VORTEX_BINTOOL="OBJCOPY=/home/tolgacnar/tools/llvm-vortex/bin/llvm-objcopy /home/tolgacnar/vortex/sw/kernel/scripts/vxbin.py" POCL_VORTEX_CFLAGS="-march=rv64imafd -mabi=lp64d --target=riscv64-unknown-elf -O3 -mcmodel=medany --sysroot=/home/tolgacnar/tools/riscv64-gnu-toolchain/riscv64-unknown-elf --gcc-toolchain=/home/tolgacnar/tools/riscv64-gnu-toolchain -fno-rtti -fno-exceptions -nostartfiles -nostdlib -fdata-sections -ffunction-sections -I/home/tolgacnar/vortex/build/sw -I/home/tolgacnar/vortex/build/hw -I/home/tolgacnar/vortex/sw/kernel/include -DVX_CFG_XLEN=64 -DVX_CFG_XLEN_64 -DNDEBUG -DVX_CFG_DCACHE_NUM_WAYS=8 -DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DPERF_ENABLE -D__VORTEX__ -Xclang -target-feature -Xclang +xvortex -Xclang -target-feature -Xclang +zicond -mllvm -disable-loop-idiom-all	" POCL_VORTEX_LDFLAGS="-fuse-ld=lld -Wl,-z,norelro -Wl,-Bstatic,--gc-sections,-T/home/tolgacnar/vortex/sw/kernel/scripts/link64.ld,--defsym=STARTUP_ADDR=0x80000000 /home/tolgacnar/vortex/build/sw/kernel/libvortex2.a -L/home/tolgacnar/tools/libc64/lib -lm -lc /home/tolgacnar/tools/libcrt64/lib/baremetal/libclang_rt.builtins-riscv64.a" OCL_ICD_VENDORS=/home/tolgacnar/tools/pocl/etc/OpenCL/vendors VORTEX_DRIVER=rtlsim ./bfs /home/tolgacnar/vortex/tests/opencl/bfs/graph4k.txt
+enter demo main
+Reading File
+Reading File completed!
+_clInit()
+CONFIGS: num_threads=4, num_warps=4, num_cores=4, num_clusters=1, socket_size=1, local_mem_base=0x1ffff0000, num_barriers=8
+/home/tolgacnar/tools/llvm-vortex/bin/ld.lld: /usr/lib/x86_64-linux-gnu/libxml2.so.2: no version information available (required by /home/tolgacnar/tools/llvm-vortex/lib/libLLVMWindowsManifest.so.20.1)
+/home/tolgacnar/tools/llvm-vortex/bin/ld.lld: /usr/lib/x86_64-linux-gnu/libxml2.so.2: no version information available (required by /home/tolgacnar/tools/llvm-vortex/lib/libLLVMWindowsManifest.so.20.1)
+clReleaseKernel()
+clReleaseKernel()
+clReleaseProgram()
+clReleaseCommandQueue()
+PERF: core0: dcache: reqs=201208, miss_r=21655 (hit=84%), miss_w=18005 (hit=71%), evicts=0, bank_st=10326 (utility=95%)
+PERF: core1: dcache: reqs=201555, miss_r=21669 (hit=84%), miss_w=18069 (hit=71%), evicts=0, bank_st=10510 (utility=95%)
+PERF: core2: dcache: reqs=198424, miss_r=21319 (hit=84%), miss_w=17952 (hit=71%), evicts=0, bank_st=10042 (utility=95%)
+PERF: core3: dcache: reqs=198813, miss_r=21427 (hit=84%), miss_w=17790 (hit=71%), evicts=0, bank_st=9966 (utility=95%)
+PERF: instrs=1230683, cycles=1083122, IPC=1.136
+clReleaseContext()
+clReleaseDevice()
+Passed!
+make: Leaving directory '/home/tolgacnar/vortex/build/tests/opencl/bfs'

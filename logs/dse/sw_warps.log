@@ -1,0 +1,21 @@
+##### WARPS=4 #####
+PERF: scheduler: idle=68%, occupancy=3.9 (99%), simt_util=1.0 (25%)
+PERF: stalls: fetch=0%, ibuf=0%, scrb=20%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: inst_mix: alu=45%, lsu=35%, sfu=18%, fpu=2%
+PERF: branches: total=392, divergent=0 (rate=0%)
+PERF: memory: ifetch_lat=4.46, load_lat=10.21, loads=740, stores=420
+PERF: instrs=3296, cycles=9374, IPC=0.352
+##### WARPS=8 #####
+PERF: scheduler: idle=48%, occupancy=7.8 (97%), simt_util=1.0 (25%)
+PERF: stalls: fetch=0%, ibuf=0%, scrb=65%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: inst_mix: alu=48%, lsu=33%, sfu=18%, fpu=2%
+PERF: branches: total=464, divergent=0 (rate=0%)
+PERF: memory: ifetch_lat=4.68, load_lat=13.24, loads=776, stores=456
+PERF: instrs=3776, cycles=6597, IPC=0.572
+##### WARPS=16 #####
+PERF: scheduler: idle=35%, occupancy=14.9 (93%), simt_util=1.0 (25%)
+PERF: stalls: fetch=1%, ibuf=1%, scrb=88%, opds=2%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: inst_mix: alu=52%, lsu=29%, sfu=17%, fpu=1%
+PERF: branches: total=608, divergent=0 (rate=0%)
+PERF: memory: ifetch_lat=5.02, load_lat=17.98, loads=848, stores=528
+PERF: instrs=4736, cycles=6820, IPC=0.694

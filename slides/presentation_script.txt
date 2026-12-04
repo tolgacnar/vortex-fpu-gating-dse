@@ -1,0 +1,260 @@
+VORTEX DSE - PRESENTATION SCRIPT
+Tolga Cinar
+========================================================================
+
+
+--- SLIDE 1 ---
+
+Good morning, and thank you for your time. My name is Tolga Chinar.
+
+This presentation is a design space exploration of the Vortex GPGPU. I ran the whole study in RTL simulation. I will show you which hardware parameters actually matter, and which ones do not.
+
+
+--- SLIDE 2 ---
+
+Vortex gives us five parameters we can adjust. Two of them sit inside the core, one replicates the core, and two are in the memory system around it.
+
+Warps. How many independent instruction streams one core juggles, so that it always has something to run while it is waiting. This is inside the core.
+
+Threads. The SIMD width. How many data elements a single instruction works on at the same time. Also inside the core.
+
+Cores. How many independent cores the chip has. This one is replication.
+
+Cache configuration. Whether the L2 exists, how large it is, and how associative the L1 is.
+
+Socket size. How many cores sit behind one L1 cache. These last two are the memory system.
+
+All of them promise more parallelism. But none of them do the same thing, and that turned out to be the whole point of this study.
+
+
+--- SLIDE 3 ---
+
+This is Vortex's own diagram, from the project documentation. Six stages per core, and three cache levels above it.
+
+Inside the core: Schedule tracks which warps are active. Issue holds the scoreboard and the register file. And Execute is where the ALU, FPU, LSU and SFU units do the actual work. That is where the threads parameter lives.
+
+Below the core: a socket's cores share one L1 cache. A cluster's sockets share one L2. And the whole chip shares one L3.
+
+
+--- SLIDE 4 ---
+
+Before any numbers, these are the four rules I followed.
+
+One variable at a time.
+
+A shared reference point, so every result is comparable: four warps, four threads, one core.
+
+Two kernels of opposite character.
+
+And a question I had to ask on every axis. Can this kernel even measure this axis?
+
+That last rule is the one I learned the hard way. Skipping any one of these turns a measurement into a guess.
+
+
+--- SLIDE 5 ---
+
+I went through the OpenCL tests I had worked with in this project, and picked two of them: bfs and sgemm3. I chose two kernels that behave as differently as possible.
+
+bfs is graph traversal. sgemm3 is matrix multiply.
+
+bfs accesses memory irregularly and unpredictably. sgemm3 accesses it regularly, in blocks.
+
+bfs branches on its data and works on integers. sgemm3 has no branching and works on floating point.
+
+bfs uses only eighty percent of its lanes because it diverges. sgemm3 uses one hundred percent and never diverges.
+
+And sgemm3 moves ten times more memory traffic.
+
+They are deliberately opposite on every axis. So if a trend shows up in both of them, it is a property of the hardware. If it shows up in only one, it belongs to that kernel.
+
+
+--- SLIDE 6 ---
+
+Before the results, I have to be open about something. My first sweep used a different set of kernels, and three of my conclusions flipped when I repeated the work.
+
+I had measured the L2 as giving one point four percent. It actually gives two point zero eight times on bfs, and three point five two on sgemm3.
+
+I had measured core scaling at ninety-eight percent efficiency. The real numbers are forty-five and thirty-three percent.
+
+And on the thread axis I measured almost nothing, because sgemm2 was already memory saturated. bfs is the first kernel where wider lanes actually paid, at one point five seven times. On sgemm3 they still do not pay, zero point eight zero. Every number in this column is bfs first, then sgemm3.
+
+Nothing about the tool or the method changed. Same simulator, same counters, same comparison. Only which kernels I ran.
+
+The lesson is this. A kernel that never fills the lanes, never stresses the cache and never makes the cores compete cannot report anything about those resources. And it fails silently. It returns a plausible number instead of an error. The measurement instrument is the kernel.
+
+
+--- SLIDE 7 ---
+
+Now the parameters, one at a time. First, warps.
+
+A core sits idle while it waits for memory. A warp is another independent stream of work that can run in that gap. In the top row there is one warp, and the dashed boxes are wasted cycles. In the bottom row, four warps fill the same gaps.
+
+The instruction count is identical in both rows. The only thing that changes is how many cycles the same work is spread over.
+
+So warps do not make the pipeline faster. They keep it from going empty. If there is no gap to fill, adding warps only lengthens the queue.
+
+
+--- SLIDE 8 ---
+
+Here is what happened. Going from four to eight warps, bfs got one point seven five times faster. sgemm3 only one point one four.
+
+And from eight to sixteen, sgemm3 went to zero point nine four. It got slower.
+
+The chart shows the shape. bfs keeps climbing, to two times. sgemm3 peaks at eight warps and then comes back down.
+
+Only the warps flag changes between these runs. Every counter below is read straight from that run's performance output.
+
+The reason is in the idle counter. bfs started with seventy-one percent idle cycles and dropped to forty. sgemm3 started at seventy-three and stayed at seventy-one. There were no gaps left to fill.
+
+So warps pay off only while there are idle cycles left to fill.
+
+
+--- SLIDE 9 ---
+
+Second parameter: threads. A thread here is a SIMD lane. How many data elements one instruction works on at the same time. One control unit, many datapaths.
+
+This is the most expensive knob on the chip. I synthesised it with Yosys, and going from four lanes to eight costs eighty point six percent more area.
+
+That number is from a real synthesis run, not from the simulator. One point two five million to two point two seven million square micrometres.
+
+So the question is whether that area buys anything.
+
+
+--- SLIDE 10 ---
+
+sgemm3 uses its lanes perfectly. Four out of four, sixteen out of sixteen, one hundred percent, and it never diverges. Going to sixteen threads made it twenty-five percent slower.
+
+bfs uses its lanes badly. Sixty-two percent at sixteen threads, and its divergence doubles. And it got one point five seven times faster.
+
+One thing to be careful about here. The instruction counts fall by four times, because the same work is packed into fewer, wider instructions. So IPC falls too. But that is not a slowdown. Cycles are the honest measure, not IPC.
+
+So the kernel with perfect lane utilisation got slower, and the one using its lanes badly got faster. The bottleneck is not the lanes. And eighty percent more area bought nothing here.
+
+
+--- SLIDE 11 ---
+
+Third parameter: cores. I measured scaling efficiency, where one hundred percent would be perfect scaling.
+
+One thing to be clear about on this slide, because there are two different comparisons on it. The percentages in this table compare N cores against one core, with the L2 setting held the same in both. So one hundred percent is the ceiling.
+
+With no L2, four cores delivered only forty-five percent of ideal scaling on bfs, and thirty-three percent on sgemm3. They spent the time queueing for memory.
+
+With the L2 turned on, the same four cores scale almost perfectly. Ninety-four percent and one hundred percent. Each column has its own single-core baseline, so only the core count changes within a column.
+
+The line underneath is a completely different comparison. It puts the L2 on against the L2 off, with the core count held the same. That one has no ceiling, because it is not a percentage of anything. The two are not on the same scale.
+
+And here is the part I did not expect. On a single core the L2 is worth almost nothing on bfs, only one point zero one times. At two cores it is worth one point two six, and at four cores two point zero eight. Its value grows with every core added.
+
+So the L2 does not buy lower latency. It buys relief from contention. And that is why the core axis is not independent. Replication only works if the memory system can keep up.
+
+
+--- SLIDE 12 ---
+
+This slide is the control. The instruction count stays flat across core counts on both kernels. The work is being split, not duplicated. If it had grown, the cores would be repeating each other's work rather than sharing it.
+
+But per-core IPC does not stay flat. It falls from zero point two nine to zero point one four, and from zero point two seven to zero point zero nine. Under perfect scaling it would be unchanged, because each core would still issue at the same rate.
+
+The load latency column shows where it went. Waiting for memory grew roughly seven times, as the cores began competing for the same path.
+
+
+--- SLIDE 13 ---
+
+Fourth parameter: the cache. Simply turning the L2 on gave two point zero eight times on bfs, and three point five two on sgemm3.
+
+The hit rates are one hundred percent for sgemm3 and eighty-nine percent for bfs. Both kernels keep re-reading the same data, and the L2 catches nearly all of it before it ever reaches DRAM.
+
+This is the cache structure being measured: one arbiter and one MSHR per bank.
+
+This is the largest single gain of any parameter I tested.
+
+
+--- SLIDE 14 ---
+
+But bigger is not automatically better. I swept the L2 from sixty-four kilobytes to four megabytes.
+
+At sixty-four kilobytes the hit rate collapses to twelve percent. One megabyte reaches one hundred percent, and it is the optimum. And four megabytes is measurably slower, by about one percent, even though the hit rate does not improve at all.
+
+Cache size is not a command line flag, so it is passed as a raw macro. Everything else is held constant.
+
+I should admit that I got this wrong at first. I predicted two hundred and fifty-six kilobytes would be enough, because the working set is one hundred and ninety-two. It was not. Capacity must exceed the reuse distance, not the working set.
+
+So one megabyte is the optimum. Below it the hit rate collapses, and above it the extra access latency makes the design slower.
+
+
+--- SLIDE 15 ---
+
+Two smaller parameters, on one slide.
+
+Associativity is how many different slots a given address may occupy. If they are all taken, a line is evicted even when the rest of the cache is empty. That is a conflict miss.
+
+Our L1 hit rate on sgemm3 was only twenty percent. Quadrupling the cache to sixty-four kilobytes brings it to forty-five. But doubling the associativity to eight ways brings it to the same forty-five, with no extra area and no extra latency.
+
+The arithmetic explains why. With four ways the conflict stride is four thousand and ninety-six bytes, and sgemm3's row distance is five hundred and twelve. So every eighth row lands in the same set.
+
+Doubling associativity matched what quadrupling the cache achieved, and it is free.
+
+Socket sharing was the one parameter that lost. Putting two cores behind one L1 cost eight percent on bfs and fourteen percent on sgemm3.
+
+And I checked why. The instruction cache hit rate stayed at one hundred percent, and the MSHR never stalled. So it is not capacity. It is port contention: two cores asking one cache at the same time.
+
+
+--- SLIDE 16 ---
+
+Here is everything together. Each ratio is the best cycle count on that axis, divided by the worst, within the same kernel. The top two are both memory.
+
+The top three are all memory. Turning the L2 on.
+
+Sizing it correctly.
+
+Below them, the compute-side parameters. Warps are cheap but give less.
+
+Cores cost the most of anything on this list, and still give less than the L2.
+
+Threads went below one on sgemm3. That is eighty percent more area for a slowdown.
+
+Associativity is free.
+
+And socket sharing is the only negative. It made both kernels slower.
+
+One caveat I should state clearly. These ratios all assume a constant clock. Only the default configuration was re-verified with timing analysis.
+
+The memory system dominates the design space. And in all fifty-four runs, the execution units reported zero stalls. Every kernel here is memory-bound.
+
+
+--- SLIDE 17 ---
+
+You asked me two specific questions, so let me answer them directly.
+
+First, frequency. The default target is eight hundred megahertz, and it is not met. The critical path is about seventy-three and a half nanoseconds, which is around fourteen megahertz. This is pre-place-and-route, with an ideal clock and no wire load, and the path ends in the issue dispatcher.
+
+I should add that the sweep itself was measured in cycles. So none of the results I just showed depend on the clock frequency.
+
+Second, bandwidth. The tool reports DRAM request counts, not a bandwidth figure, so I computed it. Peak is two banks times sixty-four bytes, which is one hundred and twenty-eight bytes per cycle.
+
+bfs achieves zero point seven eight bytes per cycle. That is zero point six one percent of peak.
+
+sgemm3 achieves zero point zero three. Zero point zero two percent.
+
+The off-chip link is almost idle. Both of these runs have the L2 enabled, and the L2 absorbs nearly everything. So the bottleneck is on-chip latency, not DRAM bandwidth.
+
+
+--- SLIDE 18 ---
+
+To conclude. Five parameters, two kernels of opposite character, fifty-four runs. And they all point the same way.
+
+First, every kernel here is memory-bound. In all fifty-four runs the ALU, FPU, LSU and SFU stall counters read zero. Nothing in the pipeline is saturated. The cores are waiting for data.
+
+Second, the memory system is where the budget should go. On sgemm3, enabling the L2 gave three point five two times, while widening the lanes on that same kernel made it slower.
+
+Third, widening the lanes costs eighty percent area, and returned nothing.
+
+Fourth, not every gain needs transistors. Doubling L1 associativity matched a four times larger cache. Same hit rate, no extra area, and no extra latency.
+
+And fifth, the measurement instrument is the kernel. My first sweep reported the opposite conclusions, and it did so silently, with a plausible number rather than an error.
+
+
+--- SLIDE 19 ---
+
+That is everything. Thank you for listening.
+
+I am happy to take questions, and I would also like to hear which direction you would like me to take this next.

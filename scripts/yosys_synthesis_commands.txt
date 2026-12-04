@@ -1,0 +1,214 @@
+FPU Synthesis Check — Commands to Run Yourself
+================================================
+
+Below are the full commands, ready to copy-paste into your terminal one
+block at a time. Each block changes directory first, then runs Yosys.
+Covers all four designs: adder, matrix_adder, matrix_scaler_mul,
+matrix_matrix_mul.
+
+--------------------------------------------------------------------
+1) adder — real FPGA synthesis (Xilinx 7-series)
+--------------------------------------------------------------------
+cd ~/vortex_rtl_practice/01_adder/synth_check
+yosys -p "read_verilog -sv synth_test_adder.sv; synth_xilinx -top adder; stat"
+
+Expected in the output (under "Number of cells"):
+  CARRY4     8
+  FDRE      32
+  LUT2      32
+  BUFG       1
+  IBUF      66
+  OBUF      32
+(no FP/float primitive of any kind)
+
+--------------------------------------------------------------------
+2) matrix_adder — real FPGA synthesis (Xilinx 7-series)
+--------------------------------------------------------------------
+cd ~/vortex_rtl_practice/02_matrix_addition/synth_check
+yosys -p "read_verilog -sv synth_test_matadd.sv; synth_xilinx -top matrix_adder; stat"
+
+Expected in the output (under "Number of cells"):
+  CARRY4   128
+  FDRE     512
+  LUT2     512
+  BUFG       1
+  IBUF    1026
+  OBUF     512
+(no FP/float primitive of any kind — same pattern as adder, just 16x
+larger since matrix_adder is a 4x4 = 16-element array of the same
+addition)
+
+--------------------------------------------------------------------
+3) matrix_scaler_mul — generic synthesis (technology-independent)
+--------------------------------------------------------------------
+cd ~/vortex_rtl_practice/03_matrix_scaler_mul/synth_check
+yosys -p "read_verilog -sv synth_test_scaler.sv; hierarchy -top matrix_scaler_mul; proc; opt; stat"
+
+Expected in the output (under "Number of cells"):
+  $mul     9
+  $sdff    9
+(no $fmul, no float-related cell of any kind)
+
+--------------------------------------------------------------------
+4) matrix_scaler_mul — real FPGA synthesis (Xilinx 7-series)
+--------------------------------------------------------------------
+cd ~/vortex_rtl_practice/03_matrix_scaler_mul/synth_check
+yosys -p "read_verilog -sv synth_test_scaler.sv; synth_xilinx -top matrix_scaler_mul; stat"
+
+Expected in the output (under "Number of cells"):
+  DSP48E1   27
+  FDRE     153
+  BUFG       1
+  IBUF     322
+  OBUF     288
+(no FP/float primitive of any kind)
+
+--------------------------------------------------------------------
+5) matrix_matrix_mul — real FPGA synthesis (Xilinx 7-series)
+--------------------------------------------------------------------
+cd ~/vortex_rtl_practice/04_matrix_matrix_mul/synth_check
+yosys -p "read_verilog -sv synth_test_matmul.sv; synth_xilinx -top matrix_matrix_mul; stat"
+
+Expected in the output (under "Number of cells"):
+  DSP48E1   81
+  CARRY4    72
+  FDRE     288
+  LUT6     279
+  LUT3     288
+  BUFG       1
+  IBUF     578
+  OBUF     288
+(no FP/float primitive of any kind)
+
+--------------------------------------------------------------------
+Notes
+--------------------------------------------------------------------
+- DSP48E1 is Xilinx's integer multiply/accumulate hardware block.
+  CARRY4/LUTx/FDRE are plain combinational/carry logic and flip-flops.
+  Their presence (and the total absence of any FP/float-named cell)
+  means every design maps to plain integer arithmetic hardware, not a
+  Floating-Point Unit.
+- If you see "command not found: yosys", it is not installed or not on
+  your PATH — check with: which yosys
+- If you get a "No such file or directory" error, you are not in the
+  right folder — check with: pwd  and  ls
+- All .sv files under synth_check/ are synthesis-only copies of the
+  real designs, with the exact same arithmetic (`+` / `*` operators),
+  adapted only where Yosys's Verilog frontend has limitations:
+    * adder.sv: removed the simulation-only `initial` block
+      ($test$plusargs / $dumpfile / $dumpvars), which is not
+      synthesizable and unrelated to the actual adder logic.
+    * matrix_adder.sv, matrix_scaler_mul.sv, matrix_matrix_mul.sv:
+      unpacked array ports (a[ROWS][COLS]) rewritten as packed array
+      ports ([ROWS-1:0][COLS-1:0][WIDTH-1:0]), which Yosys can parse.
+    * matrix_matrix_mul.sv: the `automatic int temp` local variable
+      rewritten as a module-scope `integer temp`, since Yosys's
+      frontend does not support the `automatic` qualifier.
+  None of these changes touch the arithmetic operators themselves —
+  they only change how ports/variables are declared for tool
+  compatibility.
+
+--------------------------------------------------------------------
+Full source of synth_test_adder.sv
+--------------------------------------------------------------------
+module adder #(
+    parameter WIDTH = 32
+)(
+    input  logic             clk,
+    input  logic             rst,
+    input  logic [WIDTH-1:0] a,
+    input  logic [WIDTH-1:0] b,
+    output logic [WIDTH-1:0] sum
+);
+    always_ff @(posedge clk) begin
+        if (rst) sum <= '0;
+        else     sum <= a + b;
+    end
+endmodule
+
+--------------------------------------------------------------------
+Full source of synth_test_matadd.sv
+--------------------------------------------------------------------
+module matrix_adder #(
+    parameter WIDTH = 32,
+    parameter ROWS  = 4,
+    parameter COLS  = 4
+)(
+    input logic clk,
+    input logic rst,
+    input logic [ROWS-1:0][COLS-1:0][WIDTH-1:0] a,
+    input logic [ROWS-1:0][COLS-1:0][WIDTH-1:0] b,
+    output logic [ROWS-1:0][COLS-1:0][WIDTH-1:0] sum
+);
+    always_ff @(posedge clk) begin
+        if(rst) begin
+            for(int i=0; i<ROWS; i++)
+                for(int j=0 ;j<COLS; j++)
+                    sum[i][j]<= '0;
+        end else begin
+            for(int i=0; i<ROWS; i++)
+                for(int j=0; j<COLS;j++)
+                    sum[i][j] <= a[i][j] + b[i][j];
+        end
+    end
+endmodule
+
+--------------------------------------------------------------------
+Full source of synth_test_scaler.sv
+--------------------------------------------------------------------
+module matrix_scaler_mul #(
+    parameter WIDTH = 32,
+    parameter ROWS = 3,
+    parameter COLS = 3
+)(
+    input logic rst,
+    input logic clk,
+    input logic [ROWS-1:0][COLS-1:0][WIDTH-1:0] a,
+    input logic [WIDTH-1:0] b,
+    output logic [ROWS-1:0][COLS-1:0][WIDTH-1:0] sum
+);
+    always_ff @(posedge clk) begin
+        if(rst)
+            for(int i = 0; i < ROWS; i++)
+                for(int j = 0; j < COLS; j++)
+                     sum[i][j] <= 0;
+        else
+            for(int i = 0; i < ROWS; i++)
+                for(int j = 0; j < COLS; j++)
+                     sum[i][j] <= a[i][j] * b;
+    end
+endmodule
+
+--------------------------------------------------------------------
+Full source of synth_test_matmul.sv
+--------------------------------------------------------------------
+module matrix_matrix_mul #(
+    parameter WIDTH = 32,
+    parameter COLS = 3,
+    parameter ROWS = 3
+)(
+    input logic clk,
+    input logic rst,
+    input logic [ROWS-1:0][COLS-1:0][WIDTH-1:0] a,
+    input logic [ROWS-1:0][COLS-1:0][WIDTH-1:0] b,
+    output logic [ROWS-1:0][COLS-1:0][WIDTH-1:0] mul
+);
+    integer temp;
+    always_ff @(posedge clk) begin
+        if(rst)
+            for(int i=0; i < ROWS; i++)
+                for(int j = 0 ; j<COLS; j++)
+                    mul[i][j] <= 0;
+        else begin
+            for(int i=0; i < ROWS; i++) begin
+                for(int j = 0 ; j<COLS; j++) begin
+                    temp = 0;
+                    for(int k = 0; k < COLS; k++) begin
+                        temp = temp + a[i][k] * b[k][j];
+                    end
+                    mul[i][j] <= temp;
+                end
+            end
+        end
+    end
+endmodule

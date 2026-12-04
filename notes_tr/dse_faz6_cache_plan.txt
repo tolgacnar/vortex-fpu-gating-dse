@@ -1,0 +1,326 @@
+===============================================================================
+ FAZ 6 — ÖNBELLEK AYARLARI  ("meanwhile, let's try changing the cache settings")
+ Devam planı · Session 6 kampanyasının üstüne
+ Not tarihi: 2026-08-15
+===============================================================================
+
+HOCANIN İSTEĞİNDEN GERİYE KALAN
+  [x] L2 açık/kapalı            -> Faz 5a   (2.08x / 3.52x)
+  [x] L1 paylaşımı (SOCKET_SIZE)-> Faz 5b   (+%8.3 / +%14.3)
+  [x] L2 isabet oranı           -> Faz 5c   (bfs %89, sgemm3 %100)
+  [x] Bant genişliği            -> Faz 5d   (tepenin %0.61 ve %0.02'si)
+  [x] Frekans sorusu            -> STA logları (800 MHz varsayılan, tutmadı)
+  [ ] ÖNBELLEĞİN KENDİ AYARLARI -> BU DOSYA
+
+
+NEDEN DEVAM
+  Bellek hiyerarşisinde ORTADA BİR DELİK var. L1 bütün koşularda AÇIKTI
+  (VX_CFG_ICACHE_ENABLE / DCACHE_ENABLE varsayılan true) ama hiç ölçülmedi,
+  hiç değiştirilmedi.
+
+      şeritler
+         |
+      lmem (scratchpad)   OK   --perf=7   sgemm3 %63 utility (banka çakışması)
+         |
+      L1  I$ / D$         ??   HİÇ ÖLÇÜLMEDİ
+         |
+      L2                  OK   --perf=5   sgemm3 %100, bfs %89
+         |
+      DRAM                OK   --perf=7   tepenin %0.02'si
+
+  Sayılar da tutmuyor. sgemm3'te:
+      şerit isteği (loads)   9 929 280
+      L2'ye gelen            6 159 448     -> L1 sadece %38 mi filtreledi?
+      DRAM'e giden               4 866
+  Aradaki fark muhtemelen scratchpad erişimlerinden (4 x 1 310 720 = 5.24 M)
+  ama bu TAHMİN, ölçüm değil. --perf=4 kesinleştirir.
+
+
+===============================================================================
+ ADIM A — L1'İ ÖLÇ        8 koşu, ~64 dk        ÖNCE BU
+===============================================================================
+İKİ AYRI AMAÇ VAR, KONFİGÜRASYONLARI DA AYRI:
+
+  A1 + A2  KARAKTERİZASYON  -> "iyi konfigürasyonda L1 ne yapıyor"
+           C=4 + L2 (yani sevk edilecek konfigürasyon)
+           Huni slaytının orta oku bunlardan geliyor.
+
+  A3a+A3b  SOKET ÇİFTİ      -> "L1 paylaşımı neden zarar verdi"
+           C=4, L2 YOK, tek fark soket boyutu
+           Faz 5b ve Faz 3 L2'siz koşuldu; bu çift onları açıklıyor.
+
+  >>> A2 ile A3'ü KARŞILAŞTIRMA. <<<
+  Aralarında iki fark var (soket + L2), tek değişken kuralı bozulur.
+  A3a, A3b'nin karşılaştırma noktasıdır; A2'nin değil.
+
+  Not: L1 isabet ORANI altındakinden bağımsızdır (aynı erişim akışı, aynı
+  L1 kapasitesi). L2 sadece ıskaların ne kadar sürede döneceğini değiştirir.
+  Ama mshr_st (tıkanma) gecikmeye bağlıdır -> onu asla L2'li ve L2'siz
+  koşular arasında kıyaslama.
+
+cd ~/vortex/build
+
+# --- A1: L1 D-cache, referans konfigürasyon ---
+./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                 --threads=4 --warps=4 --cores=4 --l2cache --perf=4 2>&1 \
+                 | tee ~/sw_perf4_bfs.log | grep -E "PERF:"
+
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                 --threads=4 --warps=4 --cores=4 --l2cache \
+                 --args="-n128 -t4" --perf=4 2>&1 \
+                 | tee ~/sw_perf4_sgemm3.log | grep -E "PERF:"
+
+# --- A2: L1 I-cache, referans ---
+./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                 --threads=4 --warps=4 --cores=4 --l2cache --perf=3 2>&1 \
+                 | tee ~/sw_perf3_bfs.log | grep -E "PERF:"
+
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                 --threads=4 --warps=4 --cores=4 --l2cache \
+                 --args="-n128 -t4" --perf=3 2>&1 \
+                 | tee ~/sw_perf3_sgemm3.log | grep -E "PERF:"
+
+# === A3 — SOKET ÇİFTİ, İKİSİ DE L2'SİZ ===
+# Bu dört koşu kendi içinde bir çift. Tek fark SOCKET_SIZE.
+# --l2cache YOK, çünkü açıkladıkları koşular (Faz 3 C=4 ve Faz 5b) L2'sizdi.
+
+# --- A3a: I-cache, L1 ÖZEL (soket=1) --- karşılaştırma noktası
+./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                 --threads=4 --warps=4 --cores=4 --perf=3 2>&1 \
+                 | tee ~/sw_perf3_skt1_bfs.log | grep -E "PERF:"
+
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                 --threads=4 --warps=4 --cores=4 \
+                 --args="-n128 -t4" --perf=3 2>&1 \
+                 | tee ~/sw_perf3_skt1_sgemm3.log | grep -E "PERF:"
+
+# --- A3b: I-cache, L1 PAYLAŞIMLI (soket=2) ---
+CONFIGS="-DVX_CFG_SOCKET_SIZE=2" \
+./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                 --threads=4 --warps=4 --cores=4 --perf=3 2>&1 \
+                 | tee ~/sw_perf3_skt2_bfs.log | grep -E "PERF:"
+
+CONFIGS="-DVX_CFG_SOCKET_SIZE=2" \
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                 --threads=4 --warps=4 --cores=4 \
+                 --args="-n128 -t4" --perf=3 2>&1 \
+                 | tee ~/sw_perf3_skt2_sgemm3.log | grep -E "PERF:"
+
+# A3 NEDEN ÖNEMLİ:
+#   Faz 5b'de ifetch_lat 5.54 -> 9.36 ve ibuf %1 -> %21 olmuştu ama SEBEBİ
+#   görülmedi. İki olasılık var ve --perf=3 ikisini ayırıyor:
+#     (a) isabet oranı düştü  -> iki çekirdeğin komutları birbirini atıyor
+#     (b) mshr_st tıkandı     -> kapasite değil, aynı anda uçuşan ıska sayısı
+#   Çıktı: icache: reads=N, miss=N (hit=%), mshr_st=N (utility=%)
+#
+#   NUM_ICACHES = up(SOCKET_SIZE / 4)   (VX_config.toml:195)
+#   soket=1 -> çekirdek başına 1 I-cache
+#   soket=2 -> iki çekirdeğe 1 I-cache
+#   Raporlama SOKET BAŞINA olduğu için soket=2'de 2 satır gelir, 4 değil.
+
+# ÇIKTI BİÇİMLERİ (perf.cpp:486 ve 509):
+#   icache: reads=.., miss=.. (hit=%), mshr_st=.. (utility=%)
+#   dcache: reqs=.., miss_r=.. (hit=%), miss_w=.. (hit=%), evicts=..,
+#           bank_st=.. (utility=%)
+#
+# DİKKAT: ikisi de SOKET BAŞINA raporluyor (rep_core = s * socket_size),
+#         çekirdek başına değil. socket=2'de 4 değil 2 satır gelir.
+#
+# BAKILACAK: dcache'te bank_st. Scratchpad'de %63 utility bulmuştuk;
+#            L1'de de banka çakışması olabilir. Bakılmadı.
+
+
+===============================================================================
+ ADIM B — L2 BOYUTU        8 koşu, ~64 dk
+===============================================================================
+NEDEN İLGİNÇ — boyut ile gecikme birbirine bağlı (VX_config.toml:209):
+
+    VX_CFG_L2_LATENCY = 4 + max(0, clog2(L2_SIZE) - clog2(1048576))
+
+      64 KB .. 1 MB  ->  4 çevrim
+      2 MB           ->  5
+      4 MB           ->  6
+
+  Büyütmek kapasite kazandırıyor ama GECİKME EKLİYOR. Ortada bir optimum var.
+
+  Ve sgemm3 varsayılan 1 MB'ta zaten %100 isabet alıyor.
+  SORU: 1 MB gerekli mi? 256 KB de %100 veriyorsa dörtte bir alanla aynı iş.
+
+cd ~/vortex/build
+
+for SZ in 65536 262144 1048576 4194304; do
+  echo "##### bfs L2_SIZE=$SZ #####"
+  CONFIGS="-DVX_CFG_L2_SIZE=$SZ" \
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                   --threads=4 --warps=4 --cores=4 --l2cache --perf=5 2>&1
+done | tee ~/sw_l2size_bfs.log | grep -E "#####|PERF:"
+
+for SZ in 65536 262144 1048576 4194304; do
+  echo "##### sgemm3 L2_SIZE=$SZ #####"
+  CONFIGS="-DVX_CFG_L2_SIZE=$SZ" \
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                   --threads=4 --warps=4 --cores=4 --l2cache \
+                   --args="-n128 -t4" --perf=5 2>&1
+done | tee ~/sw_l2size_sgemm3.log | grep -E "#####|PERF:"
+
+# TEK KOŞU YETİYOR: --perf=5 hem isabet oranını HEM cycles'ı basıyor.
+#
+# BEDAVA KONTROL: 1048576 satırı Faz 5c ile aynı çıkmalı
+#   bfs    -> reqs=327537,  hit=%89 / %98,  cycles=1088055
+#   sgemm3 -> reqs=6159448, hit=%100/%100,  cycles=10372170
+# Tutmuyorsa dur, CONFIGS geçmemiş olabilir.
+
+# BEKLENTİ:
+#    64 KB  -> isabet düşer, cycles artar (kapasite yetmiyor)
+#   256 KB  -> belki hâlâ %100 -> 1 MB GEREKSİZ, alan tasarrufu
+#     1 MB  -> referans
+#     4 MB  -> isabet aynı, gecikme +2 -> DAHA YAVAŞ
+# Son satır çıkarsa güzel bir cümle: "önbelleği büyütmek bir noktadan sonra
+# zarar veriyor" -- hem de ölçülmüş.
+
+
+===============================================================================
+ ADIM C — L1 BOYUTU        (isteğe bağlı, zaman kalırsa)
+===============================================================================
+Aynı gecikme mantığı L1'de de var (VX_config.toml:171 ve 190):
+
+    VX_CFG_ICACHE_LATENCY = 2 + max(0, clog2(ICACHE_SIZE) - clog2(16384))
+    VX_CFG_DCACHE_LATENCY = 2 + max(0, clog2(DCACHE_SIZE) - clog2(16384))
+
+    16 KB (varsayılan) -> 2 çevrim
+    32 KB              -> 3
+    64 KB              -> 4
+
+for SZ in 8192 16384 65536; do
+  echo "##### sgemm3 DCACHE_SIZE=$SZ #####"
+  CONFIGS="-DVX_CFG_DCACHE_SIZE=$SZ" \
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                   --threads=4 --warps=4 --cores=4 --l2cache \
+                   --args="-n128 -t4" --perf=4 2>&1
+done | tee ~/sw_dcsize_sgemm3.log | grep -E "#####|PERF:"
+
+# Adım A'nın sonucuna göre karar ver: L1 isabet oranı zaten yüksekse
+# büyütmenin anlamı yok, bu adımı atla.
+
+
+===============================================================================
+ ADIM D — ASSOCIATIVITY (NUM_WAYS)     2 koşu, ~16 dk     YENİ
+===============================================================================
+NEDEN EKLENDİ — Adım A'nın sonucu:
+  sgemm3 L1 D-cache isabeti sadece %20 (bfs %81). Bunun ÜÇ olası sebebi var
+  ve boyut taraması tek başına ayırt edemiyor:
+
+    (a) KAPASİTE eksik      -> SIZE büyütünce düzelir        (Adım C ölçer)
+    (b) ÇAKIŞMA (conflict)  -> NUM_WAYS büyütünce düzelir    (BU ADIM ölçer)
+    (c) STREAMING           -> hiçbiri düzeltmez, yeniden kullanım yok
+
+  NUM_WAYS gecikme formülünde GEÇMİYOR -> boyut gibi bedeli yok, "bedava".
+
+CONFIGS="-DVX_CFG_DCACHE_NUM_WAYS=8" \
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                 --threads=4 --warps=4 --cores=4 --l2cache \
+                 --args="-n128 -t4" --perf=4 2>&1 \
+                 | tee ~/sw_ways8_sgemm3.log | grep -E "PERF:"
+
+CONFIGS="-DVX_CFG_DCACHE_NUM_WAYS=8" \
+./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                 --threads=4 --warps=4 --cores=4 --l2cache --perf=4 2>&1 \
+                 | tee ~/sw_ways8_bfs.log | grep -E "PERF:"
+
+# KARŞILAŞTIRMA NOKTASI — Adım A1 (NUM_WAYS=4 varsayılan):
+#   sgemm3: reqs=1 896 737, hit=%20 / %26, bank_st=~355 000 (utility=%84)
+#   bfs   : reqs=~200 000,  hit=%81 / %62, bank_st=~12 000  (utility=%94)
+#
+# YORUM TABLOSU:
+#   isabet belirgin ARTTI  -> conflict miss'ti, associativity çözüyor
+#   isabet AYNI kaldı      -> (a) ya da (c). Adım C ile ayırt et:
+#                             Adım C de düzeltmezse -> STREAMING, kesinleşir
+#
+# Bu üçlü birlikte sunumda savunulabilir bir cümle üretir:
+#   "L1 isabeti düşük ama bunun sebebi ne kapasite ne çakışma;
+#    tiled kernel yeniden kullanımı bilerek scratchpad'e taşıyor,
+#    L1'e sadece streaming trafiği kalıyor."
+
+
+===============================================================================
+ AYARLANABİLİR ÖNBELLEK DÜĞMELERİ — referans
+===============================================================================
+Hiçbirinin blackbox bayrağı yok; SOCKET_SIZE gibi CONFIGS makrosuyla geçilir.
+
+  VX_CFG_DCACHE_SIZE        16384    L1 veri önbelleği (bayt)
+  VX_CFG_ICACHE_SIZE        16384    L1 komut önbelleği
+  VX_CFG_L2_SIZE          1048576    L2
+  VX_CFG_L3_SIZE          2097152    L3
+  VX_CFG_DCACHE_NUM_WAYS        4    L1 associativity
+  VX_CFG_L2_NUM_WAYS            8    L2 associativity
+  VX_CFG_DCACHE_MSHR_SIZE      16    aynı anda uçuşabilecek ıska sayısı
+  VX_CFG_L1_LINE_SIZE          64    satır boyutu (bayt)
+
+Birden fazla ayar tek CONFIGS içinde, boşlukla:
+  CONFIGS="-DVX_CFG_DCACHE_SIZE=65536 -DVX_CFG_L2_SIZE=262144"
+
+>>> UYARI 1: BOYUT, GECİKMEYİ OTOMATİK DEĞİŞTİRİYOR. <<<
+  DCACHE_LATENCY = 2 + max(0, clog2(SIZE) - clog2(16384))
+  L2_LATENCY     = 4 + max(0, clog2(SIZE) - clog2(1048576))
+  Yani boyut deneyinde İKİ ŞEY birden değişiyor: kapasite artıyor,
+  erişim yavaşlıyor. Tek değişkenli DEĞİL, rapora böyle yazılmalı.
+
+>>> UYARI 2: İKİNİN KATLARINI KULLAN. <<<
+  clog2 var; arada bir sayı verirsen yukarı yuvarlar ve beklemediğin
+  gecikme çıkar.
+
+>>> NUM_WAYS gecikme formülünde geçmiyor -> bedeli yok. <<<
+
+
+===============================================================================
+ L3'Ü KOŞMUYORUZ — sebebi
+===============================================================================
+Çip dışı trafik zaten tepe bant genişliğinin %0.02'si (sgemm3) ve %0.61'i (bfs).
+L2'nin altından kayda değer bir şey sızmıyor ki L3 yakalasın.
+
+Ayrıca L3 clusters > 1 gerektiriyor, ve Session 5'te küme ekseninin L2 olmadan
+ölçülemediği görülmüştü.
+
+SUNUMDA ÖLÇMEDEN SÖYLENEBİLİR:
+  "L3 would have nothing to catch -- the L2 already absorbs essentially all
+   traffic; off-chip requests are under 1 % of peak bandwidth."
+Bu bir tahmin değil, ölçülen DRAM trafiğinden çıkan çıkarım.
+
+
+===============================================================================
+ HEDEF: TAM HUNİ SLAYTI
+===============================================================================
+Adım A bitince bu resim tamamlanıyor (sgemm3, C=4, L2 açık):
+
+    9 929 280   şerit isteği (loads)
+        |       scratchpad ne kadarını yuttu?      <- --perf=7 var
+        |       L1 ne kadarını yakaladı?           <- --perf=4 EKSİK
+    6 159 448   L2 isteği                          <- --perf=5 var
+        |       L2 %100 isabet
+        4 866   DRAM erişimi                       <- --perf=7 var
+
+On milyon isteğin nasıl beş bine indiği. Bellek hiyerarşisinin ne işe
+yaradığını tek resimde anlatan şey bu. Şu an ortadaki oku dolduramıyorsun.
+
+
+===============================================================================
+ SÜRE
+===============================================================================
+  Adım A   L1 ölçümü      8 koşu   ~64 dk    [x] BİTTİ
+           A1 dcache      2                      sgemm3 hit %20, bfs %81
+           A2 icache      2                      ikisi de %100, mshr_st=0
+           A3a+A3b soket  4                      soket cezası PORT ÇEKİŞMESİ
+  Adım B   L2 boyutu      8        ~64 dk
+  Adım C   L1 boyutu      3        ~24 dk    <- artık ÖNCELİKLİ (hit %20)
+  Adım D   associativity  2        ~16 dk    <- YENİ, C ile birlikte okunur
+  ------------------------------------------
+  Kalan  B + C + D       13       ~1 sa 45 dk
+
+ÖNERİLEN SIRA: D -> C -> B
+  D en ucuzu ve C'nin yorumunu belirliyor (çakışma mı, değil mi).
+  B'nin tahmini zaten güçlü: çalışma kümesi 192 KB, L2 1 MB -> 256 KB de
+  %100 vermeli. En son koşulabilir.
+
+SIRA ÖNEMLİ: önce ANLA (A), sonra AYARLA (B).
+A'nın sonucu B'nin ve C'nin gerekli olup olmadığını söyleyebilir.
+===============================================================================

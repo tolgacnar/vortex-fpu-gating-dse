@@ -1,0 +1,92 @@
+================================================================================
+  OPENLANE2 KURULUMU — Nix ile
+  Tolga Çınar
+================================================================================
+
+NEDEN BU KURULUM
+--------------------------------------------------------------------------------
+Hoca "ASIC sentezini OpenLane ile dene" dedi. Şu ana kadar kullandığımız
+Yosys+OpenSTA akışı sadece synthesis + timing + power raporu veriyordu —
+gerçek yerleşim (placement), döşeme (routing) ve GDSII (fiziksel çip
+görüntüsü) yoktu. OpenLane bunun TAMAMINI yapan uçtan uca akış:
+
+    RTL → synthesis → floorplan → placement → clock tree → routing → GDSII
+
+Varsayılan olarak açık kaynak SkyWater 130nm PDK ile çalışıyor.
+
+ÖNEMLİ — SÜRE VE RİSK
+--------------------------------------------------------------------------------
+* Vortex'in tüm çekirdeği büyük bir tasarım (FPU'suz haliyle ~242.601 standart
+  hücre — OpenLane'in kendi örnek tasarımlarından ~100 kat büyük).
+* SRAM makroları (VX_dp_ram_asic, VX_sp_ram_asic) gerçek bir P&R akışında
+  fiziksel bir temsile (LEF/GDS) ihtiyaç duyar — bu çözülmeden floorplanning
+  aşamasında çökebilir.
+* Gerçekçi beklenti: bu BİR GECELİK bir koşu, ilk denemede bitmeyebilir.
+* Önce OpenLane'in kendi küçük örnek tasarımıyla (smoke-test) aracın
+  çalıştığını doğrula, sonra Vortex'e geç.
+
+================================================================================
+  ADIM 1 — Nix kurulumu (KENDİ TERMİNALİNDE ÇALIŞTIR)
+================================================================================
+
+Bu adım "sudo" şifre soruyor, o yüzden Claude'un çalıştıramadığı bir adım —
+kendi terminalinde çalıştırman gerekiyor.
+
+    sudo apt-get install -y curl
+
+    curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install --no-confirm --extra-conf "
+        extra-substituters = https://openlane.cachix.org
+        extra-trusted-public-keys = openlane.cachix.org-1:qqdwh+QMNGmZAuyeQJTH9ErW57OWSvdtuwfBKdS254E=
+    "
+
+Ne yapıyor:
+  - Determinate Systems'in Nix kurucusu — çoklu-kullanıcı modda, systemd
+    servisi olarak kuruyor (resmi kurucudan daha sorunsuz).
+  - "extra-conf" kısmı OpenLane'in KENDİ binary cache'ini baştan tanımlıyor.
+    Bu sayede araçlar sıfırdan derlenmek yerine önceden derlenmiş halde
+    indirilecek — saatler yerine dakikalar sürer.
+
+>>> KURULUM BİTİNCE TÜM TERMİNALLERİ KAPAT <<<
+Nix kabuk ortamını (PATH, vs.) değiştiriyor; yeni bir terminal açman gerekiyor.
+
+================================================================================
+  ADIM 2 — OpenLane'i klonla ve test et (YENİ TERMİNALDE)
+================================================================================
+
+    git clone https://github.com/efabless/openlane2
+    cd openlane2
+    nix-shell
+    openlane --smoke-test
+
+DİKKAT: "nix-shell" ilk çalıştığında cache'ten indirme yapacağı için
+~10 DAKİKA sürebilir. Bu normal, takılma değil — bekle.
+
+================================================================================
+  BAŞARI NASIL GÖRÜNÜYOR
+================================================================================
+
+"openlane --smoke-test" hatasız bitmeli. Bu, OpenLane'in kendi küçük test
+tasarımını (spm) synthesis'ten GDSII'ye kadar götürüp doğruladığı anlamına
+gelir — araç tamamen çalışır durumda demektir.
+
+Bu geçtikten SONRA Vortex'e geçilecek — SRAM makrolarının nasıl ele
+alınacağına (gerçek OpenRAM makrosu mu, yoksa boş bir engel/obstruction mu)
+önce karar vermek gerekiyor.
+
+================================================================================
+  SONRAKİ ADIMLAR (bu kurulumdan sonra konuşulacak)
+================================================================================
+
+- [ ] SRAM makro stratejisi: OpenRAM ile gerçek makro mu, boş obstruction mu?
+- [ ] FPU kapalı config ile başla (242K hücre, FPU'lu haline göre 3 kat küçük)
+- [ ] Hocaya "custom library" için ASAP7 (7nm, serbest, GitHub'da BSD-3
+      lisanslı) önerisi — https://github.com/The-OpenROAD-Project/asap7
+- [ ] SkyWater130 (varsayılan, zaten OpenLane'le geliyor) ile bir karşılaştırma
+
+================================================================================
+  KAYNAK
+================================================================================
+OpenLane Documentation — Ubuntu/Other Linux installation:
+https://openlane2.readthedocs.io/en/latest/getting_started/common/nix_installation/installation_linux.html
+
+================================================================================

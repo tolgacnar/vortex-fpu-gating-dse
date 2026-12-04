@@ -1,0 +1,1205 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paralellik Düğmeleri — Vortex GPGPU Kavram Rehberi</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:0}img{max-width:100%}</style>
+</head>
+<body>
+<style>
+  :root {
+    --ground:    #FBFAF8;
+    --surface:   #FFFFFF;
+    --sunken:    #F2EFEA;
+    --ink:       #191713;
+    --ink-soft:  #55504A;
+    --ink-faint: #8B857C;
+    --rule:      #E2DCD3;
+    --rule-firm: #C8C0B4;
+    --chrome:    #4A3A28;
+
+    --ax-thread: #A85B34;
+    --ax-warp:   #2E6F9E;
+    --ax-core:   #6660A0;
+    --ax-cache:  #4A7A5C;
+
+    --warn:      #8A6D1F;
+    --warn-bg:   #FBF3E2;
+
+    --serif: Charter, "Bitstream Charter", "Iowan Old Style", Palatino, Georgia, "Times New Roman", serif;
+    --sans:  ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono:  ui-monospace, "SF Mono", "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+
+    --measure: 66ch;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground:    #14120F;
+      --surface:   #1C1A16;
+      --sunken:    #24211C;
+      --ink:       #EDE8E0;
+      --ink-soft:  #B0A99F;
+      --ink-faint: #7D766C;
+      --rule:      #302B24;
+      --rule-firm: #464036;
+      --chrome:    #D6C3A6;
+
+      --ax-thread: #E09B70;
+      --ax-warp:   #7FBEE6;
+      --ax-core:   #A8A2E0;
+      --ax-cache:  #8FC3A2;
+
+      --warn:      #D9B24A;
+      --warn-bg:   #2B2513;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:#14120F; --surface:#1C1A16; --sunken:#24211C; --ink:#EDE8E0;
+    --ink-soft:#B0A99F; --ink-faint:#7D766C; --rule:#302B24; --rule-firm:#464036;
+    --chrome:#D6C3A6; --ax-thread:#E09B70; --ax-warp:#7FBEE6; --ax-core:#A8A2E0;
+    --ax-cache:#8FC3A2; --warn:#D9B24A; --warn-bg:#2B2513;
+  }
+  :root[data-theme="light"] {
+    --ground:#FBFAF8; --surface:#FFFFFF; --sunken:#F2EFEA; --ink:#191713;
+    --ink-soft:#55504A; --ink-faint:#8B857C; --rule:#E2DCD3; --rule-firm:#C8C0B4;
+    --chrome:#4A3A28; --ax-thread:#A85B34; --ax-warp:#2E6F9E; --ax-core:#6660A0;
+    --ax-cache:#4A7A5C; --warn:#8A6D1F; --warn-bg:#FBF3E2;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: 1fr min(var(--measure), calc(100% - 2.5rem)) 1fr;
+    row-gap: 0;
+    padding-bottom: 7rem;
+  }
+  .page > * { grid-column: 2; }
+  .page > .wide {
+    grid-column: 1 / -1;
+    width: min(64rem, calc(100% - 2.5rem));
+    margin-inline: auto;
+  }
+
+  /* ---------- masthead ---------- */
+
+  header.mast {
+    padding: 4.5rem 0 2rem;
+    margin-bottom: 2.5rem;
+    border-bottom: 1px solid var(--rule-firm);
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 1.2rem;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(2.1rem, 6vw, 3.2rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    margin: 0 0 1rem;
+    text-wrap: balance;
+  }
+  .standfirst {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  /* ---------- structure ---------- */
+
+  section { margin: 4.5rem 0 0; }
+  section:first-of-type { margin-top: 0; }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 1.85rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    margin: 0 0 0.4rem;
+    text-wrap: balance;
+    padding-top: 1.1rem;
+    border-top: 2px solid var(--ink);
+  }
+  .sec-lead {
+    color: var(--ink-soft);
+    margin: 0 0 1.6rem;
+    text-wrap: pretty;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin: 2.4rem 0 0.5rem;
+    text-wrap: balance;
+  }
+  h4 {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 600;
+    margin: 1.6rem 0 0.4rem;
+  }
+
+  p { margin: 0 0 1.1rem; text-wrap: pretty; }
+  ul, ol { margin: 0 0 1.1rem; padding-left: 1.3rem; }
+  li { margin-bottom: 0.45rem; }
+  strong { font-weight: 660; }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--sunken);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 0.08em 0.32em;
+  }
+
+  /* ---------- knob cards ---------- */
+
+  .knob {
+    border: 1px solid var(--rule-firm);
+    background: var(--surface);
+    border-radius: 4px;
+    margin: 2rem 0;
+    overflow: hidden;
+  }
+  .knob-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 0.9rem;
+    padding: 0.9rem 1.2rem;
+    border-bottom: 1px solid var(--rule);
+    border-left: 5px solid var(--ink-faint);
+    background: var(--sunken);
+  }
+  .knob[data-ax="thread"] .knob-head { border-left-color: var(--ax-thread); }
+  .knob[data-ax="warp"]   .knob-head { border-left-color: var(--ax-warp); }
+  .knob[data-ax="core"]   .knob-head { border-left-color: var(--ax-core); }
+  .knob[data-ax="cache"]  .knob-head { border-left-color: var(--ax-cache); }
+
+  .knob-flag {
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .knob[data-ax="thread"] .knob-flag { color: var(--ax-thread); }
+  .knob[data-ax="warp"]   .knob-flag { color: var(--ax-warp); }
+  .knob[data-ax="core"]   .knob-flag { color: var(--ax-core); }
+  .knob[data-ax="cache"]  .knob-flag { color: var(--ax-cache); }
+
+  .knob-name { font-family: var(--serif); font-size: 1.1rem; flex: 1 1 12rem; }
+  .knob-price {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    white-space: nowrap;
+  }
+  .knob-body { padding: 1.15rem 1.2rem 1.3rem; }
+  .knob-body > *:first-child { margin-top: 0; }
+  .knob-body > *:last-child { margin-bottom: 0; }
+
+  .kv { display: grid; gap: 0; margin: 1rem 0 0; }
+  .kv > div {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 0.9rem;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--rule);
+  }
+  .kv dt {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    padding-top: 0.2rem;
+  }
+  .kv dd { margin: 0; }
+
+  /* ---------- callouts ---------- */
+
+  .note {
+    border-left: 3px solid var(--chrome);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left-width: 3px;
+    border-left-color: var(--chrome);
+    border-radius: 0 4px 4px 0;
+    padding: 1rem 1.2rem;
+    margin: 1.6rem 0;
+  }
+  .note.caution { border-left-color: var(--warn); background: var(--warn-bg); }
+  .note > *:first-child { margin-top: 0; }
+  .note > *:last-child { margin-bottom: 0; }
+  .note h4 { margin-top: 0; color: var(--chrome); }
+  .note.caution h4 { color: var(--warn); }
+
+  .measured {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    background: var(--sunken);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.5rem 0.75rem;
+    margin: 0.9rem 0 0;
+  }
+  .measured b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- figures ---------- */
+
+  figure {
+    margin: 2.2rem 0;
+    padding: 1.4rem 1.2rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+  }
+  figure svg { display: block; width: 100%; height: auto; max-width: 100%; }
+  figcaption {
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--rule);
+    text-wrap: pretty;
+  }
+  figcaption b { color: var(--ink); font-weight: 640; }
+
+  /* ---------- tables ---------- */
+
+  .tw { overflow-x: auto; margin: 1.6rem 0; border: 1px solid var(--rule); border-radius: 4px; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.9rem;
+    background: var(--surface);
+    font-variant-numeric: tabular-nums;
+  }
+  thead th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 600;
+    padding: 0.6rem 0.8rem;
+    background: var(--sunken);
+    border-bottom: 1px solid var(--rule-firm);
+    white-space: nowrap;
+  }
+  tbody td, tbody th {
+    text-align: left;
+    font-weight: 400;
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  tbody th { font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: none; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .up { color: var(--ax-thread); font-weight: 600; }
+  .down { color: var(--ax-cache); font-weight: 600; }
+  .nil { color: var(--ink-faint); }
+
+  .swatch {
+    display: inline-block;
+    width: 0.62rem; height: 0.62rem;
+    border-radius: 2px;
+    margin-right: 0.45rem;
+    vertical-align: baseline;
+  }
+
+  footer.end {
+    margin-top: 5rem;
+    padding-top: 1.2rem;
+    border-top: 2px solid var(--ink);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--ink-faint);
+  }
+
+  :focus-visible { outline: 2px solid var(--chrome); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="page">
+
+  <header class="mast">
+    <p class="kicker">Vortex GPGPU · Kavram Rehberi</p>
+    <h1>Paralellik düğmeleri</h1>
+    <p class="standfirst">
+      Thread, warp, çekirdek, küme, soket, önbellek. Altısı da "daha çok
+      paralellik" vaat ediyor ama hiçbiri aynı şeyi yapmıyor. Bu belge önce
+      her birinin ne olduğunu, sonra değiştirince neyin kımıldadığını ve
+      karşılığında hangi transistörü ödediğini anlatıyor.
+    </p>
+  </header>
+
+  <!-- ═══════════ 1 ═══════════ -->
+  <section>
+    <h2>Bir işlemcinin üç ayrı paralellik yolu vardır</h2>
+    <p class="sec-lead">
+      Ve bu üçü birbirinin yerine geçmez. Karıştırıldığında ölçüm yorumlanamaz
+      hale gelir.
+    </p>
+
+    <p>
+      Bir GPU'nun çözmeye çalıştığı problem şu: elinde milyonlarca birbirinden
+      bağımsız küçük iş var, ve bunları bitirmek istiyorsun. Bunu yapmanın
+      birbirinden tamamen farklı üç yolu var.
+    </p>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr><th>Yol</th><th>Nasıl</th><th>Vortex'teki adı</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><span class="swatch" style="background:var(--ax-thread)"></span>Genişlet</th>
+            <td>Tek komut, aynı anda birçok veri üzerinde çalışsın</td>
+            <td><code>NUM_THREADS</code> — SIMD şeridi</td>
+          </tr>
+          <tr>
+            <th><span class="swatch" style="background:var(--ax-warp)"></span>Derinleştir</th>
+            <td>Biri beklerken diğeri çalışsın, boşluk dolsun</td>
+            <td><code>NUM_WARPS</code> — komut akışı</td>
+          </tr>
+          <tr>
+            <th><span class="swatch" style="background:var(--ax-core)"></span>Çoğalt</th>
+            <td>Aynı makineden birkaç tane olsun, iş bölüşülsün</td>
+            <td><code>NUM_CORES</code> — çekirdek</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Üçünün de sonucu "iş daha çabuk bitti" olabilir. Ama <strong>maliyetleri
+      ve çalışma koşulları taban tabana zıt.</strong> Genişletmek pahalıdır ve
+      ancak veri düzenliyse işe yarar. Derinleştirmek neredeyse bedavadır ama
+      ancak ortada bekleme varsa işe yarar. Çoğaltmak en pahalısıdır ve ancak
+      işler birbirinden bağımsızsa işe yarar.
+    </p>
+
+    <div class="note">
+      <h4>Ayırt etmenin en kesin yolu</h4>
+      <p>
+        Çalıştırılan <strong>komut sayısına</strong> bak. Aynı işi yaparken:
+      </p>
+      <ul>
+        <li><strong>Şerit</strong> eklersen komut sayısı <em>düşer</em> — her komut daha çok veri işliyor.</li>
+        <li><strong>Warp</strong> eklersen komut sayısı <em>aynı kalır</em> — aynı iş, sadece sıralaması değişti.</li>
+        <li><strong>Çekirdek</strong> eklersen komut sayısı <em>aynı kalır</em> — iş bölüşüldü, kopyalanmadı.</li>
+      </ul>
+      <p>
+        Komut sayısı <em>artıyorsa</em> paralellik sana ek yük getirmiş demektir;
+        bu da bir sonuçtur ve genelde iş çok küçük olduğunda görülür.
+      </p>
+    </div>
+  </section>
+
+  <!-- ═══════════ 2 ═══════════ -->
+  <section>
+    <h2>Thread ve warp — en çok karışan ikili</h2>
+    <p class="sec-lead">
+      İkisi de çekirdeğin içinde. İkisi de "aynı anda birden fazla şey" demek.
+      Ama biri yatay, diğeri dikey.
+    </p>
+
+    <p>
+      Bir çekirdeğin içini bir tablo gibi düşün. <strong>Sütunlar şeritler,
+      satırlar warp'lar.</strong> Tek bir kutu, tek bir iş öğesinin o anki
+      durumu.
+    </p>
+
+    <figure class="wide">
+      <svg viewBox="0 0 660 350" role="img"
+           aria-label="Bir çekirdeğin içi bir tablo olarak: sütunlar SIMD şeritleri, satırlar bağımsız warp'lar. Bir satır boyunca aynı komut farklı verilerle çalışır; satırdan satıra komutlar birbirinden bağımsızdır.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+
+        <!-- lane header -->
+        <text x="340" y="24" text-anchor="middle" font-family="ui-monospace, monospace"
+              font-size="12" font-weight="600" fill="var(--ax-thread)"
+              letter-spacing="1.5">NUM_THREADS  =  4  ŞERİT</text>
+
+        <text x="197" y="56" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="currentColor" opacity="0.6">lane 0</text>
+        <text x="292" y="56" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="currentColor" opacity="0.6">lane 1</text>
+        <text x="387" y="56" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="currentColor" opacity="0.6">lane 2</text>
+        <text x="482" y="56" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="currentColor" opacity="0.6">lane 3</text>
+
+        <!-- row 0 : highlighted (SIMD) -->
+        <rect x="150" y="66" width="380" height="52" fill="var(--ax-thread)" opacity="0.10"/>
+        <g fill="none" stroke="var(--ax-thread)" stroke-width="1.5">
+          <rect x="150" y="66" width="95" height="52"/>
+          <rect x="245" y="66" width="95" height="52"/>
+          <rect x="340" y="66" width="95" height="52"/>
+          <rect x="435" y="66" width="95" height="52"/>
+        </g>
+        <g font-family="ui-monospace, monospace" font-size="12" text-anchor="middle" fill="currentColor">
+          <text x="197" y="88">fadd</text><text x="197" y="105" font-size="10" opacity="0.65">veri 0</text>
+          <text x="292" y="88">fadd</text><text x="292" y="105" font-size="10" opacity="0.65">veri 1</text>
+          <text x="387" y="88">fadd</text><text x="387" y="105" font-size="10" opacity="0.65">veri 2</text>
+          <text x="482" y="88">fadd</text><text x="482" y="105" font-size="10" opacity="0.65">veri 3</text>
+        </g>
+
+        <!-- rows 1..3 -->
+        <g fill="none" stroke="currentColor" stroke-width="1" opacity="0.35">
+          <rect x="150" y="118" width="95" height="52"/><rect x="245" y="118" width="95" height="52"/>
+          <rect x="340" y="118" width="95" height="52"/><rect x="435" y="118" width="95" height="52"/>
+          <rect x="150" y="170" width="95" height="52"/><rect x="245" y="170" width="95" height="52"/>
+          <rect x="340" y="170" width="95" height="52"/><rect x="435" y="170" width="95" height="52"/>
+          <rect x="150" y="222" width="95" height="52"/><rect x="245" y="222" width="95" height="52"/>
+          <rect x="340" y="222" width="95" height="52"/><rect x="435" y="222" width="95" height="52"/>
+        </g>
+        <g font-family="ui-monospace, monospace" font-size="12" text-anchor="middle" fill="currentColor" opacity="0.75">
+          <text x="197" y="150">lw</text><text x="292" y="150">lw</text><text x="387" y="150">lw</text><text x="482" y="150">lw</text>
+          <text x="197" y="202">bne</text><text x="292" y="202">bne</text><text x="387" y="202">bne</text><text x="482" y="202">bne</text>
+          <text x="197" y="254">fmul</text><text x="292" y="254">fmul</text><text x="387" y="254">fmul</text><text x="482" y="254">fmul</text>
+        </g>
+
+        <!-- warp labels -->
+        <g font-family="ui-monospace, monospace" font-size="11" text-anchor="end" fill="var(--ax-warp)" font-weight="600">
+          <text x="138" y="96">warp 0</text>
+          <text x="138" y="148">warp 1</text>
+          <text x="138" y="200">warp 2</text>
+          <text x="138" y="252">warp 3</text>
+        </g>
+
+        <!-- vertical axis bracket -->
+        <path d="M 68 66 L 58 66 L 58 274 L 68 274" fill="none" stroke="var(--ax-warp)" stroke-width="1.5"/>
+        <text transform="rotate(-90 32 170)" x="32" y="170" text-anchor="middle"
+              font-family="ui-monospace, monospace" font-size="12" font-weight="600"
+              fill="var(--ax-warp)" letter-spacing="1.2">NUM_WARPS = 4</text>
+
+        <!-- horizontal arrow: same instruction -->
+        <line x1="150" y1="300" x2="530" y2="300" stroke="var(--ax-thread)" stroke-width="1.5"
+              marker-end="url(#ar)" marker-start="url(#ar)"/>
+        <text x="340" y="322" text-anchor="middle" font-size="12.5" fill="var(--ax-thread)">
+          bir satır = tek komut, dört farklı veri
+        </text>
+
+        <!-- side note for warps -->
+        <text x="560" y="96" font-size="12" fill="var(--ax-warp)">bağımsız</text>
+        <text x="560" y="112" font-size="12" fill="var(--ax-warp)">akışlar</text>
+        <path d="M 545 140 L 545 240" stroke="var(--ax-warp)" stroke-width="1.5"
+              marker-end="url(#ar)" marker-start="url(#ar)"/>
+      </svg>
+      <figcaption>
+        <b>Yatay eksen şerit, dikey eksen warp.</b> Bir satır boyunca aynı komut
+        çalışır, sadece verisi değişir — SIMD budur. Satırdan satıra komutlar
+        birbirinden bağımsızdır; warp 1 bellekte beklerken warp 2 çalışabilir.
+        Şerit eklemek tabloyu <em>genişletir</em>, warp eklemek
+        <em>uzatır</em>.
+      </figcaption>
+    </figure>
+
+    <div class="note caution">
+      <h4>Şerit eklemek neden her zaman kazandırmaz</h4>
+      <p>
+        Tablonun bir satırındaki dört kutu <strong>tek bir komutu paylaşır.</strong>
+        Yani dört iş öğesinin de aynı anda aynı şeyi yapması gerekir. Yapmıyorsa
+        — biri <code>if</code>'e girip diğeri girmiyorsa — donanım ikisini
+        sırayla çalıştırır ve o sırada bazı şeritler maskelenir, yani boş çalışır.
+      </p>
+      <p>
+        Daha sinsi bir durum daha var: <strong>işi veren yazılım o kadar şerit
+        istemiyorsa</strong> satır zaten baştan yarım dolar. OpenCL'de bunu
+        belirleyen şey iş grubu boyutudur. Grup tek iş öğesinden oluşuyorsa,
+        kaç şerit kurarsan kur biri çalışır, gerisi bekler.
+      </p>
+      <div class="measured">
+        Ölçüldü — <code>local_work_size={1,1}</code> olan bir kernel'de şerit 1'den
+        8'e çıkarıldı: <b>komut sayısı, cycle sayısı, IPC üçü de rakam rakam aynı
+        kaldı.</b> <code>simt_util</code> mutlak değeri hep 1.0; yüzdesi %100'den
+        %13'e düştü çünkü payda büyüdü, pay değil.
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 3 ═══════════ -->
+  <section>
+    <h2>Hiyerarşi — hangi düğme nereye basıyor</h2>
+    <p class="sec-lead">
+      Çekirdeğin dışına çıkınca üç katman daha var, ve her katmanın kendi
+      önbelleği var.
+    </p>
+
+    <figure class="wide">
+      <svg viewBox="0 0 660 400" role="img"
+           aria-label="Vortex donanım hiyerarşisi: en dışta Vortex ve L3, içinde kümeler ve L2, içinde soketler ve L1, en içte çekirdekler. Her katmanı hangi konfigürasyon bayrağının kontrol ettiği sağda gösteriliyor.">
+        <defs>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+
+        <!-- Vortex -->
+        <rect x="20" y="20" width="470" height="360" rx="4" fill="none"
+              stroke="currentColor" stroke-width="1.5" opacity="0.55"/>
+        <text x="34" y="42" font-family="ui-monospace, monospace" font-size="12"
+              font-weight="600" fill="currentColor">Vortex.sv</text>
+        <text x="34" y="58" font-size="11" fill="currentColor" opacity="0.6">L3 önbelleği bu katta</text>
+
+        <!-- cluster -->
+        <rect x="40" y="70" width="430" height="290" rx="4" fill="var(--ax-core)"
+              opacity="0.07"/>
+        <rect x="40" y="70" width="430" height="290" rx="4" fill="none"
+              stroke="var(--ax-core)" stroke-width="1.5"/>
+        <text x="54" y="92" font-family="ui-monospace, monospace" font-size="12"
+              font-weight="600" fill="var(--ax-core)">VX_cluster.sv</text>
+        <text x="54" y="108" font-size="11" fill="currentColor" opacity="0.65">L2 önbelleği bu katta</text>
+
+        <!-- socket -->
+        <rect x="60" y="122" width="390" height="218" rx="4" fill="var(--ax-cache)"
+              opacity="0.07"/>
+        <rect x="60" y="122" width="390" height="218" rx="4" fill="none"
+              stroke="var(--ax-cache)" stroke-width="1.5"/>
+        <text x="74" y="144" font-family="ui-monospace, monospace" font-size="12"
+              font-weight="600" fill="var(--ax-cache)">VX_socket.sv</text>
+        <text x="74" y="160" font-size="11" fill="currentColor" opacity="0.65">L1 I$ / D$ burada, soket içinde paylaşılır</text>
+
+        <!-- cores -->
+        <g>
+          <rect x="82" y="176" width="170" height="70" rx="3" fill="var(--surface)" stroke="var(--ax-core)" stroke-width="1.2"/>
+          <text x="167" y="204" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="currentColor">VX_core</text>
+          <text x="167" y="222" text-anchor="middle" font-size="10.5" fill="var(--ax-warp)">warps</text>
+          <text x="167" y="237" text-anchor="middle" font-size="10.5" fill="var(--ax-thread)">threads</text>
+
+          <rect x="262" y="176" width="170" height="70" rx="3" fill="var(--surface)" stroke="var(--ax-core)" stroke-width="1.2"/>
+          <text x="347" y="204" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="currentColor">VX_core</text>
+          <text x="347" y="222" text-anchor="middle" font-size="10.5" fill="var(--ax-warp)">warps</text>
+          <text x="347" y="237" text-anchor="middle" font-size="10.5" fill="var(--ax-thread)">threads</text>
+
+          <rect x="82" y="258" width="170" height="70" rx="3" fill="var(--surface)" stroke="var(--ax-core)" stroke-width="1.2" opacity="0.5"/>
+          <text x="167" y="298" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="currentColor" opacity="0.5">VX_core</text>
+
+          <rect x="262" y="258" width="170" height="70" rx="3" fill="var(--surface)" stroke="var(--ax-core)" stroke-width="1.2" opacity="0.5"/>
+          <text x="347" y="298" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="currentColor" opacity="0.5">VX_core</text>
+        </g>
+
+        <!-- right-hand knob labels -->
+        <g font-family="ui-monospace, monospace" font-size="11.5">
+          <line x1="490" y1="40" x2="530" y2="40" stroke="currentColor" stroke-width="1" opacity="0.5" marker-start="url(#ar2)"/>
+          <text x="536" y="44" fill="currentColor" opacity="0.75">--clusters</text>
+
+          <line x1="470" y1="95" x2="530" y2="95" stroke="var(--ax-core)" stroke-width="1" marker-start="url(#ar2)"/>
+          <text x="536" y="99" fill="var(--ax-core)">--l2cache</text>
+
+          <line x1="450" y1="147" x2="530" y2="147" stroke="var(--ax-cache)" stroke-width="1" marker-start="url(#ar2)"/>
+          <text x="536" y="151" fill="var(--ax-cache)">SOCKET_SIZE</text>
+
+          <line x1="435" y1="211" x2="530" y2="211" stroke="var(--ax-core)" stroke-width="1" marker-start="url(#ar2)"/>
+          <text x="536" y="215" fill="var(--ax-core)">--cores</text>
+
+          <line x1="435" y1="240" x2="530" y2="240" stroke="var(--ax-warp)" stroke-width="1" marker-start="url(#ar2)"/>
+          <text x="536" y="244" fill="var(--ax-warp)">--warps</text>
+
+          <line x1="435" y1="266" x2="530" y2="266" stroke="var(--ax-thread)" stroke-width="1" marker-start="url(#ar2)"/>
+          <text x="536" y="270" fill="var(--ax-thread)">--threads</text>
+        </g>
+      </svg>
+      <figcaption>
+        <b>Dört iç içe katman, her birinin kendi önbelleği.</b> Soket sayısı
+        doğrudan verilmez, türetilir: <code>NUM_SOCKETS = NUM_CORES ÷ SOCKET_SIZE</code>.
+        Yani <code>SOCKET_SIZE</code>'ı büyütmek çekirdek sayısını değiştirmeden
+        <em>kaç çekirdeğin aynı L1'i paylaştığını</em> değiştirir.
+      </figcaption>
+    </figure>
+
+    <div class="note caution">
+      <h4><code>--cores</code> toplam değildir</h4>
+      <p>
+        Küme <strong>başına</strong> düşen çekirdek sayısıdır. Gerçek toplam:
+      </p>
+      <p style="font-family: var(--mono); font-size: 0.95rem;">
+        toplam çekirdek = NUM_CLUSTERS × NUM_CORES
+      </p>
+      <p>
+        <code>--clusters=2 --cores=4</code> yazarsan sekiz çekirdek kurmuş
+        olursun. Ölçeklenme verimini yanlış çekirdek sayısına bölersen sonuç
+        iki kat yanlış çıkar ve gayet makul görünür.
+      </p>
+    </div>
+  </section>
+
+  <!-- ═══════════ 4 ═══════════ -->
+  <section>
+    <h2>Düğme düğme: ne yapar, neyi kımıldatır, ne ister</h2>
+    <p class="sec-lead">
+      Her kartta üç satır var — ölçümde ne değişir, donanımda ne büyür, hangi
+      koşulda işe yarar.
+    </p>
+
+    <!-- THREADS -->
+    <div class="knob" data-ax="thread">
+      <div class="knob-head">
+        <span class="knob-flag">--threads=N</span>
+        <span class="knob-name">SIMD şeridi</span>
+        <span class="knob-price">bedel: yüksek</span>
+      </div>
+      <div class="knob-body">
+        <p>
+          Çekirdeğin veri yolunu genişletir. ALU, LSU, FPU ve yazmaç dosyası N
+          kopya olur; getirme, çözme, zamanlama ve skorbord <strong>tek kopya
+          kalır.</strong> SIMD'in var oluş sebebi tam olarak budur: bir kontrol
+          birimi, birçok veri yolu.
+        </p>
+        <dl class="kv">
+          <div><dt>Ölçümde</dt><dd><code>instrs</code> düşer, <code>simt_util</code>'in mutlak değeri artmalı. <code>cycles</code> düşerse kazanç var.</dd></div>
+          <div><dt>Donanımda</dt><dd>Veri yolları, yazmaç dosyası, LSU şerit dağıtıcısı. Kontrol mantığı büyümez.</dd></div>
+          <div><dt>Şartı</dt><dd>İş grubu şeritleri dolduracak kadar büyük olmalı ve iş öğeleri aynı yoldan gitmeli.</dd></div>
+        </dl>
+        <div class="measured">
+          Ölçüldü — 4 şeritten 8'e: çip alanı <b>+%80.6</b> (1 254 759 → 2 265 566 µm²),
+          flip-flop +%70.0, SRAM +%14.7. Alanın 2× değil %80 artması, kontrol
+          mantığının tek kopya kalmasından.
+        </div>
+      </div>
+    </div>
+
+    <!-- WARPS -->
+    <div class="knob" data-ax="warp">
+      <div class="knob-head">
+        <span class="knob-flag">--warps=N</span>
+        <span class="knob-name">Komut akışı</span>
+        <span class="knob-price">bedel: düşük</span>
+      </div>
+      <div class="knob-body">
+        <p>
+          Çekirdeğe aynı anda takip edebileceği N bağımsız program sayacı verir.
+          Biri bellekten veri beklerken zamanlayıcı diğerine geçer. İşi
+          hızlandırmaz — <strong>boşa geçecek cycle'ları doldurur.</strong>
+        </p>
+
+        <figure>
+          <svg viewBox="0 0 620 250" role="img"
+               aria-label="İki zaman çizelgesi. Üstte tek warp: bir komut çıkarıyor, sonra bellek beklerken uzun bir boşluk. Altta dört warp: aynı boşluklar diğer warp'ların komutlarıyla doluyor.">
+            <!-- 1 warp -->
+            <text x="10" y="30" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600" fill="currentColor">1 warp</text>
+            <g>
+              <rect x="90" y="16" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.85"/>
+              <rect x="126" y="16" width="170" height="26" rx="2" fill="currentColor" opacity="0.08" stroke="currentColor" stroke-opacity="0.3" stroke-dasharray="3 3"/>
+              <rect x="298" y="16" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.85"/>
+              <rect x="334" y="16" width="170" height="26" rx="2" fill="currentColor" opacity="0.08" stroke="currentColor" stroke-opacity="0.3" stroke-dasharray="3 3"/>
+              <rect x="506" y="16" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.85"/>
+            </g>
+            <text x="211" y="34" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.65">bellek bekleniyor</text>
+            <text x="90" y="62" font-size="11" fill="currentColor" opacity="0.7">issue</text>
+
+            <!-- divider -->
+            <line x1="10" y1="88" x2="610" y2="88" stroke="currentColor" stroke-opacity="0.18"/>
+
+            <!-- 4 warps -->
+            <text x="10" y="126" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600" fill="currentColor">4 warp</text>
+            <g>
+              <rect x="90"  y="112" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.9"/>
+              <rect x="126" y="112" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.65"/>
+              <rect x="162" y="112" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.45"/>
+              <rect x="198" y="112" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.3"/>
+              <rect x="234" y="112" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.9"/>
+              <rect x="270" y="112" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.65"/>
+              <rect x="306" y="112" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.45"/>
+              <rect x="342" y="112" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.3"/>
+              <rect x="378" y="112" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.9"/>
+              <rect x="414" y="112" width="34" height="26" rx="2" fill="var(--ax-warp)" opacity="0.65"/>
+            </g>
+            <text x="90" y="158" font-size="11" fill="currentColor" opacity="0.7">
+              aynı boşluklar, başka warp'ların komutlarıyla dolu
+            </text>
+
+            <!-- time axis -->
+            <line x1="90" y1="192" x2="560" y2="192" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+            <path d="M 556 188 L 564 192 L 556 196 z" fill="currentColor" opacity="0.5"/>
+            <text x="325" y="212" text-anchor="middle" font-size="11.5" fill="currentColor" opacity="0.65">zaman (cycle)</text>
+
+            <text x="10" y="240" font-size="11.5" fill="currentColor" opacity="0.75">
+              Komut sayısı ikisinde de aynı. Değişen tek şey, aynı işin kaç cycle'a yayıldığı.
+            </text>
+          </svg>
+          <figcaption>
+            <b>Warp gecikmeyi gizler, kısaltmaz.</b> Tek warp'ta bellek beklerken
+            çekirdek boş durur. Dört warp'ta o boşluğa başka akışların komutları
+            girer. Bellek erişiminin kendisi hiç hızlanmaz — hatta daha çok istek
+            uçuşta olduğu için <em>uzar.</em>
+          </figcaption>
+        </figure>
+
+        <dl class="kv">
+          <div><dt>Ölçümde</dt><dd><code>idle</code> düşer, <code>occupancy</code> artar, <code>instrs</code> sabit kalır, <code>cycles</code> düşer.</dd></div>
+          <div><dt>Donanımda</dt><dd>Warp başına PC, maske ve yazmaç dilimi. Zamanlayıcı biraz büyür. Veri yolları hiç büyümez.</dd></div>
+          <div><dt>Şartı</dt><dd>Gizlenecek bekleme olmalı, ve besleyecek kadar iş olmalı.</dd></div>
+        </dl>
+
+        <div class="note caution" style="margin-bottom:0">
+          <h4>Nerede durur</h4>
+          <p>
+            Warp eklemek bir noktadan sonra fayda etmez. O nokta, çekirdeğin
+            zaten neredeyse her cycle bir bağımlılık beklediği yerdir. Sayaçta
+            <code>scrb</code> olarak görünür ve doyduğunda %90'ların üstüne
+            çıkar.
+          </p>
+          <div class="measured">
+            Ölçüldü — üç farklı iş yükünde 4'ten 16 warp'a IPC yaklaşık
+            <b>iki katına</b> çıktı, ama kazancın neredeyse tamamı ilk adımda.
+            8'den 16'ya geçiş yalnızca ~%14 verdi; küçük bir iş yükünde ise
+            <b>süreyi uzattı</b>, çünkü warp kurulum komutları işin kendisinden
+            fazla geldi.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CORES -->
+    <div class="knob" data-ax="core">
+      <div class="knob-head">
+        <span class="knob-flag">--cores=N</span>
+        <span class="knob-name">Çekirdek (küme başına)</span>
+        <span class="knob-price">bedel: çok yüksek</span>
+      </div>
+      <div class="knob-body">
+        <p>
+          Çekirdeğin tamamını kopyalar — boru hattı, yazmaç dosyası, önbellek,
+          hepsi. En pahalı düğme ve genellikle en çok kazandıran.
+        </p>
+        <dl class="kv">
+          <div><dt>Ölçümde</dt><dd>Toplam <code>instrs</code> sabit, <code>cycles</code> düşer. Asıl bakılacak sayı <strong>ölçeklenme verimi</strong>.</dd></div>
+          <div><dt>Donanımda</dt><dd>Her şeyin N kopyası, artı hepsini belleğe bağlayan hakem ağı.</dd></div>
+          <div><dt>Şartı</dt><dd>İş öğeleri birbirinden bağımsız olmalı. Senkronizasyon gerekiyorsa verim düşer.</dd></div>
+        </dl>
+        <p style="font-family: var(--mono); font-size: 0.9rem; margin-top:1rem; padding-left:0.9rem; border-left:2px solid var(--ax-core);">
+          verim = cycles(1 çekirdek) ÷ cycles(N çekirdek) ÷ N
+        </p>
+        <p>
+          1.0 kusursuz demektir. Eksik kalan kısım paylaşılan kaynağa, yani
+          neredeyse her zaman belleğe gitmiştir.
+        </p>
+        <div class="measured">
+          Ölçüldü — 1 → 2 → 4 çekirdek: verim <b>%99.9</b> ve <b>%98.5</b>.
+          Toplam IPC 0.369 → 1.452 çıkarken <b>çekirdek başına IPC 0.369 → 0.363</b>,
+          yani hemen hemen sabit. Kazanç çekirdeklerin iyileşmesinden değil,
+          sayılarından geliyor.
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTERS -->
+    <div class="knob" data-ax="core">
+      <div class="knob-head">
+        <span class="knob-flag">--clusters=N</span>
+        <span class="knob-name">Küme</span>
+        <span class="knob-price">bedel: en yüksek</span>
+      </div>
+      <div class="knob-body">
+        <p>
+          Çekirdek grubunu, kendi L2'siyle birlikte kopyalar. Çekirdek eklemenin
+          bir üst katmanı.
+        </p>
+        <dl class="kv">
+          <div><dt>Ölçümde</dt><dd>L2 kapalıyken neredeyse hiçbir şey. Küme, L2'yi <em>sahiplenen</em> katmandır.</dd></div>
+          <div><dt>Donanımda</dt><dd>Bütün küme, artı L3 / bellek tarafına bir hakem katmanı daha.</dd></div>
+          <div><dt>Şartı</dt><dd>Anlamlı bir ölçüm için L2 açık olmalı, yoksa sadece fazladan bir sıçrama eklersin.</dd></div>
+        </dl>
+        <div class="measured">
+          Ölçüldü — toplam 4 çekirdek, iki farklı düzen (1 küme × 4 ve 2 küme × 2),
+          L2 kapalı: fark <b>270 cycle, yani %0.002</b>. Ölçülebilir bir şey yok;
+          <code>load_lat</code> ise 0.47 cycle <em>kötüleşti</em> — o fazladan
+          hakem katmanının bedeli.
+        </div>
+      </div>
+    </div>
+
+    <!-- SOCKET SIZE -->
+    <div class="knob" data-ax="cache">
+      <div class="knob-head">
+        <span class="knob-flag">SOCKET_SIZE</span>
+        <span class="knob-name">L1 paylaşım oranı — bayrağı yok</span>
+        <span class="knob-price">bedel: negatif</span>
+      </div>
+      <div class="knob-body">
+        <p>
+          Kaç çekirdeğin aynı L1 komut ve veri önbelleğini paylaştığını belirler.
+          Diğerlerinin aksine bu düğme <strong>donanımı küçültür</strong> —
+          ve tam da bu yüzden tehlikelidir.
+        </p>
+
+        <figure>
+          <svg viewBox="0 0 620 230" role="img"
+               aria-label="Solda dört çekirdek her biri kendi L1 önbelleğine bağlı. Sağda aynı dört çekirdek ikişerli olarak iki L1'i paylaşıyor, dolayısıyla her önbelleğe iki ok geliyor.">
+            <!-- left: 1:1 -->
+            <text x="10" y="22" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600" fill="currentColor">SOCKET_SIZE = 1</text>
+            <g>
+              <rect x="14" y="42" width="52" height="34" rx="3" fill="none" stroke="var(--ax-core)" stroke-width="1.2"/>
+              <rect x="76" y="42" width="52" height="34" rx="3" fill="none" stroke="var(--ax-core)" stroke-width="1.2"/>
+              <rect x="138" y="42" width="52" height="34" rx="3" fill="none" stroke="var(--ax-core)" stroke-width="1.2"/>
+              <rect x="200" y="42" width="52" height="34" rx="3" fill="none" stroke="var(--ax-core)" stroke-width="1.2"/>
+              <g font-size="10.5" text-anchor="middle" fill="currentColor" opacity="0.8">
+                <text x="40" y="64">core</text><text x="102" y="64">core</text>
+                <text x="164" y="64">core</text><text x="226" y="64">core</text>
+              </g>
+              <g stroke="var(--ax-cache)" stroke-width="1.3">
+                <line x1="40" y1="76" x2="40" y2="112"/><line x1="102" y1="76" x2="102" y2="112"/>
+                <line x1="164" y1="76" x2="164" y2="112"/><line x1="226" y1="76" x2="226" y2="112"/>
+              </g>
+              <g fill="var(--ax-cache)" opacity="0.14">
+                <rect x="14" y="112" width="52" height="30" rx="3"/><rect x="76" y="112" width="52" height="30" rx="3"/>
+                <rect x="138" y="112" width="52" height="30" rx="3"/><rect x="200" y="112" width="52" height="30" rx="3"/>
+              </g>
+              <g fill="none" stroke="var(--ax-cache)" stroke-width="1.3">
+                <rect x="14" y="112" width="52" height="30" rx="3"/><rect x="76" y="112" width="52" height="30" rx="3"/>
+                <rect x="138" y="112" width="52" height="30" rx="3"/><rect x="200" y="112" width="52" height="30" rx="3"/>
+              </g>
+              <g font-family="ui-monospace, monospace" font-size="10.5" text-anchor="middle" fill="var(--ax-cache)">
+                <text x="40" y="132">L1</text><text x="102" y="132">L1</text>
+                <text x="164" y="132">L1</text><text x="226" y="132">L1</text>
+              </g>
+            </g>
+            <text x="133" y="168" text-anchor="middle" font-size="12" fill="currentColor">4 çekirdek · 4 önbellek · oran 1:1</text>
+
+            <!-- divider -->
+            <line x1="300" y1="20" x2="300" y2="185" stroke="currentColor" stroke-opacity="0.2"/>
+
+            <!-- right: 1:2 -->
+            <text x="330" y="22" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600" fill="var(--ax-thread)">SOCKET_SIZE = 2</text>
+            <g>
+              <rect x="334" y="42" width="52" height="34" rx="3" fill="none" stroke="var(--ax-core)" stroke-width="1.2"/>
+              <rect x="396" y="42" width="52" height="34" rx="3" fill="none" stroke="var(--ax-core)" stroke-width="1.2"/>
+              <rect x="458" y="42" width="52" height="34" rx="3" fill="none" stroke="var(--ax-core)" stroke-width="1.2"/>
+              <rect x="520" y="42" width="52" height="34" rx="3" fill="none" stroke="var(--ax-core)" stroke-width="1.2"/>
+              <g font-size="10.5" text-anchor="middle" fill="currentColor" opacity="0.8">
+                <text x="360" y="64">core</text><text x="422" y="64">core</text>
+                <text x="484" y="64">core</text><text x="546" y="64">core</text>
+              </g>
+              <g stroke="var(--ax-thread)" stroke-width="1.5">
+                <path d="M 360 76 L 360 94 L 391 94 L 391 112" fill="none"/>
+                <path d="M 422 76 L 422 94 L 391 94 L 391 112" fill="none"/>
+                <path d="M 484 76 L 484 94 L 515 94 L 515 112" fill="none"/>
+                <path d="M 546 76 L 546 94 L 515 94 L 515 112" fill="none"/>
+              </g>
+              <g fill="var(--ax-thread)" opacity="0.14">
+                <rect x="352" y="112" width="78" height="30" rx="3"/><rect x="476" y="112" width="78" height="30" rx="3"/>
+              </g>
+              <g fill="none" stroke="var(--ax-thread)" stroke-width="1.5">
+                <rect x="352" y="112" width="78" height="30" rx="3"/><rect x="476" y="112" width="78" height="30" rx="3"/>
+              </g>
+              <g font-family="ui-monospace, monospace" font-size="10.5" text-anchor="middle" fill="var(--ax-thread)">
+                <text x="391" y="132">L1</text><text x="515" y="132">L1</text>
+              </g>
+            </g>
+            <text x="453" y="168" text-anchor="middle" font-size="12" fill="var(--ax-thread)">4 çekirdek · 2 önbellek · oran 1:2</text>
+
+            <text x="10" y="212" font-size="11.5" fill="currentColor" opacity="0.75">
+              Çekirdek sayısı değişmedi. Değişen tek şey, kaç çekirdeğin aynı kapıdan geçtiği.
+            </text>
+          </svg>
+          <figcaption>
+            <b>Sağdaki düzende her önbelleğe iki ok geliyor.</b> Komut getirme
+            her cycle olduğu için çekişmeyi en çok o hisseder; veri erişimi
+            komutların yalnızca dörtte biri kadardır, o yüzden daha az etkilenir.
+          </figcaption>
+        </figure>
+
+        <div class="measured">
+          Ölçüldü — 4 çekirdekte <code>SOCKET_SIZE</code> 1'den 2'ye:
+          <code>ifetch_lat</code> <b>+%50</b> (4.01 → 6.01), <code>load_lat</code>
+          yalnızca +%8.7, toplam süre <b>+%17.9 daha yavaş</b>. Ölçeklenme verimi
+          %98.5'ten %83.5'e düştü. Sweep'te işleri kötüleştiren tek değişiklik.
+        </div>
+      </div>
+    </div>
+
+    <!-- CACHES -->
+    <div class="knob" data-ax="cache">
+      <div class="knob-head">
+        <span class="knob-flag">--l2cache · --l3cache</span>
+        <span class="knob-name">Paylaşımlı önbellek</span>
+        <span class="knob-price">bedel: orta (bellek)</span>
+      </div>
+      <div class="knob-body">
+        <p>
+          L2 küme içindeki soketleri, L3 kümeleri birleştirir. İkisi de veriyi
+          çekirdeğe <em>yaklaştırır</em>, yani gecikmeyi kısaltır.
+        </p>
+        <dl class="kv">
+          <div><dt>Ölçümde</dt><dd><code>load_lat</code> düşer. <code>cycles</code>'a yansıması ise <code>idle</code>'a bağlıdır.</dd></div>
+          <div><dt>Donanımda</dt><dd>SRAM ve etiket dizileri. Mantık alanından çok bellek alanı.</dd></div>
+          <div><dt>Şartı</dt><dd>L2 için <code>--cores &gt; 1</code>, L3 için <code>--clusters &gt; 1</code>. Paylaşacak kimse yoksa işe yaramaz.</dd></div>
+        </dl>
+        <div class="note" style="margin-bottom:0">
+          <h4>Gizlenmiş bir gecikmeyi kısaltmanın görünür faydası olmaz</h4>
+          <p>
+            Bu, sweep'in en öğretici sonucu. L2 gecikmeyi üçte bir kısalttı ama
+            toplam süreye neredeyse hiç yansımadı — çünkü warp'lar zaten o
+            beklemeyi doldurmuştu. Kimsenin beklemediği bir beklemeyi kısaltmak
+            hiçbir şey kazandırmaz.
+          </p>
+          <div class="measured">
+            Ölçüldü — 4 çekirdekte L2 açıldı: <code>load_lat</code> 23.31 → 15.77
+            (<b>−%32</b>), <code>cycles</code> yalnızca <b>−%1.4</b>.
+            <code>idle</code> zaten %63'tü.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 5 ═══════════ -->
+  <section>
+    <h2>Aynı transistörü üç farklı yere harcayabilirsin</h2>
+    <p class="sec-lead">
+      Asıl tasarım sorusu "hangisi iyi" değil, "bu iş yükünde hangisinin
+      karşılığı var".
+    </p>
+
+    <figure class="wide">
+      <svg viewBox="0 0 660 270" role="img"
+           aria-label="Bir çekirdeği büyütmenin üç yolu yan yana: şeritleri genişletmek veri yolunu yatay büyütür, warp eklemek sadece durum kaydı ekler, çekirdek çoğaltmak her şeyi kopyalar. Her birinin altında ölçülen alan bedeli yazıyor.">
+        <!-- baseline -->
+        <text x="10" y="20" font-family="ui-monospace, monospace" font-size="11" fill="currentColor" opacity="0.7">başlangıç</text>
+        <rect x="10" y="30" width="86" height="58" rx="3" fill="currentColor" opacity="0.07"/>
+        <rect x="10" y="30" width="86" height="58" rx="3" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.6"/>
+        <text x="53" y="55" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.8">kontrol</text>
+        <text x="53" y="76" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.8">4 şerit</text>
+
+        <!-- A: wider -->
+        <text x="150" y="20" font-family="ui-monospace, monospace" font-size="11" font-weight="600" fill="var(--ax-thread)">GENİŞLET</text>
+        <rect x="150" y="30" width="150" height="58" rx="3" fill="var(--ax-thread)" opacity="0.12"/>
+        <rect x="150" y="30" width="150" height="58" rx="3" fill="none" stroke="var(--ax-thread)" stroke-width="1.4"/>
+        <text x="225" y="55" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.85">kontrol — aynı</text>
+        <text x="225" y="76" text-anchor="middle" font-size="10.5" fill="var(--ax-thread)">8 şerit</text>
+        <text x="150" y="108" font-size="11.5" fill="currentColor">alan <tspan font-weight="700" fill="var(--ax-thread)">+%80.6</tspan></text>
+        <text x="150" y="126" font-size="11" fill="currentColor" opacity="0.7">komut sayısı yarıya iner</text>
+
+        <!-- B: deeper -->
+        <text x="360" y="20" font-family="ui-monospace, monospace" font-size="11" font-weight="600" fill="var(--ax-warp)">DERİNLEŞTİR</text>
+        <rect x="360" y="30" width="86" height="58" rx="3" fill="currentColor" opacity="0.07"/>
+        <rect x="360" y="30" width="86" height="58" rx="3" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.6"/>
+        <text x="403" y="55" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.8">kontrol</text>
+        <text x="403" y="76" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.8">4 şerit</text>
+        <g fill="var(--ax-warp)" opacity="0.85">
+          <rect x="450" y="30" width="9" height="58" rx="2"/>
+          <rect x="462" y="30" width="9" height="58" rx="2"/>
+          <rect x="474" y="30" width="9" height="58" rx="2"/>
+          <rect x="486" y="30" width="9" height="58" rx="2"/>
+        </g>
+        <text x="360" y="108" font-size="11.5" fill="currentColor">alan <tspan font-weight="700" fill="var(--ax-warp)">az</tspan></text>
+        <text x="360" y="126" font-size="11" fill="currentColor" opacity="0.7">sadece durum kaydı eklenir</text>
+
+        <!-- C: replicate -->
+        <text x="10" y="172" font-family="ui-monospace, monospace" font-size="11" font-weight="600" fill="var(--ax-core)">ÇOĞALT</text>
+        <g>
+          <rect x="10"  y="182" width="86" height="52" rx="3" fill="var(--ax-core)" opacity="0.12"/>
+          <rect x="106" y="182" width="86" height="52" rx="3" fill="var(--ax-core)" opacity="0.12"/>
+          <rect x="202" y="182" width="86" height="52" rx="3" fill="var(--ax-core)" opacity="0.12"/>
+          <rect x="298" y="182" width="86" height="52" rx="3" fill="var(--ax-core)" opacity="0.12"/>
+        </g>
+        <g fill="none" stroke="var(--ax-core)" stroke-width="1.4">
+          <rect x="10"  y="182" width="86" height="52" rx="3"/>
+          <rect x="106" y="182" width="86" height="52" rx="3"/>
+          <rect x="202" y="182" width="86" height="52" rx="3"/>
+          <rect x="298" y="182" width="86" height="52" rx="3"/>
+        </g>
+        <g font-size="10.5" text-anchor="middle" fill="currentColor" opacity="0.8">
+          <text x="53" y="213">core</text><text x="149" y="213">core</text>
+          <text x="245" y="213">core</text><text x="341" y="213">core</text>
+        </g>
+        <text x="410" y="200" font-size="11.5" fill="currentColor">alan <tspan font-weight="700" fill="var(--ax-core)">≈ 4×</tspan></text>
+        <text x="410" y="220" font-size="11" fill="currentColor" opacity="0.7">ölçülen verim <tspan font-weight="700">%98.5</tspan></text>
+      </svg>
+      <figcaption>
+        <b>Üçü de "daha çok paralellik" ama aldıkları yer farklı.</b> Genişletmek
+        veri yolunu büyütür, kontrol mantığına dokunmaz — alan 2× değil %80 artar.
+        Derinleştirmek yalnızca warp durumu ekler, neredeyse bedavadır. Çoğaltmak
+        her şeyi kopyalar; ölçülen bu iş yükünde en yüksek karşılığı da o verdi.
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- ═══════════ 6 ═══════════ -->
+  <section>
+    <h2>Bedel tablosu</h2>
+    <p class="sec-lead">
+      Tek sayfada: ne büyür, ölçümde ne kımıldar, ne zaman boşa gider.
+    </p>
+
+    <div class="tw wide">
+      <table>
+        <thead>
+          <tr>
+            <th>Düğme</th><th>Donanımda büyüyen</th><th>Ölçümde kımıldayan</th>
+            <th>Boşa gitme sebebi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><span class="swatch" style="background:var(--ax-thread)"></span><code>--threads</code></th>
+            <td>Veri yolları, yazmaç dosyası <span class="up">+%80.6</span></td>
+            <td><code>instrs</code> düşer, <code>simt_util</code> artar</td>
+            <td>İş grubu şeritleri doldurmuyorsa, ya da bellek zaten doymuşsa</td>
+          </tr>
+          <tr>
+            <th><span class="swatch" style="background:var(--ax-warp)"></span><code>--warps</code></th>
+            <td>Warp durumu, zamanlayıcı <span class="nil">az</span></td>
+            <td><code>idle</code> düşer, <code>occupancy</code> artar</td>
+            <td>Gizlenecek bekleme yoksa, ya da <code>scrb</code> zaten doymuşsa</td>
+          </tr>
+          <tr>
+            <th><span class="swatch" style="background:var(--ax-core)"></span><code>--cores</code></th>
+            <td>Her şey <span class="up">≈ N×</span></td>
+            <td><code>cycles</code> düşer, toplam <code>IPC</code> artar</td>
+            <td>İşler bağımsız değilse, ya da bellek yolu darsa</td>
+          </tr>
+          <tr>
+            <th><span class="swatch" style="background:var(--ax-core)"></span><code>--clusters</code></th>
+            <td>Küme + hakem katmanı <span class="up">en yüksek</span></td>
+            <td>L2 kapalıysa <span class="nil">hiçbir şey</span></td>
+            <td>L2 olmadan küme sınırı anlam taşımaz</td>
+          </tr>
+          <tr>
+            <th><span class="swatch" style="background:var(--ax-cache)"></span><code>--l2cache</code></th>
+            <td>SRAM, etiket dizisi</td>
+            <td><code>load_lat</code> <span class="down">düşer</span></td>
+            <td><code>idle</code> yüksekse gecikme zaten gizlenmiştir</td>
+          </tr>
+          <tr>
+            <th><span class="swatch" style="background:var(--ax-cache)"></span><code>SOCKET_SIZE</code></th>
+            <td><span class="down">küçülür</span> — L1 sayısı azalır</td>
+            <td><code>ifetch_lat</code> <span class="up">+%50</span></td>
+            <td>Çekirdekler veri paylaşmıyorsa doğrudan zarar</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════ 7 ═══════════ -->
+  <section>
+    <h2>Hangi düğmeye ne zaman dokunulur</h2>
+    <p class="sec-lead">
+      Sayaçlar hangi düğmenin sırası olduğunu zaten söylüyor. Okuma sırası
+      şöyle.
+    </p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Sayaç ne diyor</th><th>Anlamı</th><th>Sırada</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>idle</code> yüksek, <code>scrb</code> düşük</td>
+            <td>Çekirdek boş bekliyor, doldurulacak boşluk var</td>
+            <td><span style="color:var(--ax-warp)">warp ekle</span></td>
+          </tr>
+          <tr>
+            <td><code>scrb</code> %90'ın üstünde</td>
+            <td>Gizleme kapasitesi doymuş</td>
+            <td><span style="color:var(--ax-warp)">warp ekleme, dur</span></td>
+          </tr>
+          <tr>
+            <td><code>simt_util</code> mutlak değeri düşük</td>
+            <td>Şeritler zaten boş çalışıyor</td>
+            <td><span style="color:var(--ax-thread)">şerit ekleme, önce kernel'e bak</span></td>
+          </tr>
+          <tr>
+            <td><code>load_lat</code> yüksek ve büyüyor</td>
+            <td>Bellek doymuş</td>
+            <td><span style="color:var(--ax-cache)">önbellek, şerit değil</span></td>
+          </tr>
+          <tr>
+            <td>Yürütme birimi stall'ları hep %0</td>
+            <td>Hesap gücü sınır değil</td>
+            <td><span style="color:var(--ax-cache)">bellek tarafı</span></td>
+          </tr>
+          <tr>
+            <td>Verim 1.0'a yakın</td>
+            <td>Bölüşme kayıpsız</td>
+            <td><span style="color:var(--ax-core)">çekirdek eklemeye devam</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note caution">
+      <h4>Karşılaştırmayı neyin üzerinden yaptığına dikkat</h4>
+      <p>
+        <code>IPC = instrs ÷ cycles</code>. Şerit eklediğinde <em>ikisi birden</em>
+        değişir, o yüzden IPC yanıltır. Küçük bir işte warp eklediğinde de
+        <code>instrs</code> artar ve IPC yükselirken süre uzayabilir.
+      </p>
+      <p>
+        <strong>Kural: üç sayıyı birlikte kaydet, karşılaştırmayı
+        <code>cycles</code> üzerinden yap, IPC'yi "neden böyle oldu" sorusunu
+        cevaplarken kullan.</strong>
+      </p>
+    </div>
+  </section>
+
+  <!-- ═══════════ 8 ═══════════ -->
+  <section>
+    <h2>Metrik sözlüğü</h2>
+    <p class="sec-lead">Sayaç çıktısındaki isimler ne ölçüyor.</p>
+
+    <div class="tw wide">
+      <table>
+        <thead><tr><th>Sayaç</th><th>Ne ölçer</th><th>Nasıl okunur</th></tr></thead>
+        <tbody>
+          <tr><th><code>instrs</code></th><td>Çalıştırılan komut sayısı</td><td>Ekseni ayırt eden sayı. Düşerse şerit, sabitse warp veya çekirdek.</td></tr>
+          <tr><th><code>cycles</code></th><td>Geçen saat çevrimi</td><td>Karşılaştırmanın yapılacağı sayı.</td></tr>
+          <tr><th><code>IPC</code></th><td>Çevrim başına komut</td><td>Tek başına anlamsız. <code>instrs</code> ile birlikte oku.</td></tr>
+          <tr><th><code>idle</code></th><td>Zamanlayıcının komut çıkaramadığı çevrim oranı</td><td>Warp'ın dolduracağı boşluk. Yüksekse fırsat var.</td></tr>
+          <tr><th><code>occupancy</code></th><td>Yerleşik warp sayısı</td><td>Warp ekseninin doluluk göstergesi.</td></tr>
+          <tr><th><code>simt_util</code></th><td>Aktif şerit sayısı (mutlak) ve oranı (%)</td><td><strong>Mutlak değere bak.</strong> Yüzde, şerit sayısı arttıkça payda büyüdüğü için düşebilir.</td></tr>
+          <tr><th><code>scrb</code></th><td>İçinde en az bir warp'ın operand beklediği çevrim oranı</td><td>Kaybedilen iş değil, doyum göstergesi. Warp arttıkça doğal olarak büyür.</td></tr>
+          <tr><th><code>divergent</code></th><td>Şeritlerin ayrıştığı dallanma sayısı</td><td><code>simt_util</code> düşük ve bu sıfırsa sebep dallanma değil, iş grubu geometrisidir.</td></tr>
+          <tr><th><code>load_lat</code></th><td>Ortalama veri erişim gecikmesi</td><td>Warp arttıkça artması normaldir — çekişme, kötüleşme değil.</td></tr>
+          <tr><th><code>ifetch_lat</code></th><td>Ortalama komut getirme gecikmesi</td><td>Her çevrim gerçekleştiği için paylaşıma en duyarlı metrik.</td></tr>
+          <tr><th><code>inst_mix</code></th><td>Komut türlerinin dağılımı</td><td>İş yükünün karakterini söyler. <code>fpu</code> payı float bir uygulamada bile küçük olabilir.</td></tr>
+          <tr><th><code>stalls</code></th><td>Birim birim tıkanma oranları</td><td>Hepsi %0 ise darboğaz hesapta değil, bellektedir.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="end">
+    Vortex GPGPU · paralellik düğmeleri · ölçüm değerleri kendi rtlsim ve
+    Yosys koşularından · Tolga Çınar
+  </footer>
+
+</div>
+</body>
+</html>

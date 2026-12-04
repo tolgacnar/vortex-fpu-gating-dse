@@ -1,0 +1,262 @@
+##### sgemm3 L2 CORES=1 #####
+CONFIGS=-DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DPERF_ENABLE
+Running: CONFIGS="-DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DPERF_ENABLE" make -C ./ci/../sw/runtime/rtlsim > /dev/null
+In file included from /home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/fmt.h:27,
+                 from /home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/common.h:45,
+                 from /home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/spdlog.h:12,
+                 from /home/tolgacnar/vortex/third_party/ramulator/src/base/base.h:11,
+                 from /home/tolgacnar/vortex/sim/common/dram_sim.cpp:21:
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h: In instantiation of ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_value(T&&) [with Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; T = fmt::v9::basic_string_view<char>&]’:
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1777:29:   required from ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_arg(T&&) [with bool IS_PACKED = true; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; type <anonymous> = fmt::v9::detail::type::string_type; T = fmt::v9::basic_string_view<char>&; typename std::enable_if<IS_PACKED, int>::type <anonymous> = 0]’
+ 1777 |   return make_value<Context>(val);
+      |          ~~~~~~~~~~~~~~~~~~~^~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1901:77:   required from ‘constexpr fmt::v9::format_arg_store<Context, Args>::format_arg_store(T&& ...) [with T = {fmt::v9::basic_string_view<char>&, const char (&)[3]}; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; Args = {fmt::v9::basic_string_view<char>, char [3]}]’
+ 1899 |         data_{detail::make_arg<
+      |               ~~~~~~~~~~~~~~~~~                                              
+ 1900 |             is_packed, Context,
+      |             ~~~~~~~~~~~~~~~~~~~                                              
+ 1901 |             detail::mapped_type_constant<remove_cvref_t<T>, Context>::value>(
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+ 1902 |             FMT_FORWARD(args))...} {
+      |             ~~~~~~~~~~~~~~~~~~                                               
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1918:31:   required from ‘constexpr fmt::v9::format_arg_store<Context, typename std::remove_cv<typename std::remove_reference<Args>::type>::type ...> fmt::v9::make_format_args(Args&& ...) [with Context = basic_format_context<appender, char>; Args = {basic_string_view<char>&, const char (&)[3]}]’
+ 1918 |   return {FMT_FORWARD(args)...};
+      |                               ^
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:3235:52:   required from ‘OutputIt fmt::v9::format_to(OutputIt, format_string<T ...>, T&& ...) [with OutputIt = appender; T = {basic_string_view<char>&, const char (&)[3]}; typename std::enable_if<detail::is_output_iterator<OutputIt, char>::value, int>::type <anonymous> = 0; format_string<T ...> = basic_format_string<char, basic_string_view<char>&, const char (&)[3]>]’
+ 3235 |   return vformat_to(out, fmt, fmt::make_format_args(args...));
+      |                               ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/format-inl.h:65:14:   required from here
+   65 |     format_to(it, FMT_STRING("{}{}"), message, SEP);
+      |     ~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:15: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |               ^~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:21: note: ‘fmt::v9::detail::arg_mapper<fmt::v9::basic_format_context<fmt::v9::appender, char> >’ temporary created here
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |                     ^~~~~~~~~~~~~~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h: In instantiation of ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_value(T&&) [with Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; T = std::__cxx11::basic_string<char>&]’:
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1777:29:   required from ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_arg(T&&) [with bool IS_PACKED = true; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; type <anonymous> = fmt::v9::detail::type::string_type; T = std::__cxx11::basic_string<char>&; typename std::enable_if<IS_PACKED, int>::type <anonymous> = 0]’
+ 1777 |   return make_value<Context>(val);
+      |          ~~~~~~~~~~~~~~~~~~~^~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1901:77:   required from ‘constexpr fmt::v9::format_arg_store<Context, Args>::format_arg_store(T&& ...) [with T = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; Args = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >}]’
+ 1899 |         data_{detail::make_arg<
+      |               ~~~~~~~~~~~~~~~~~                                              
+ 1900 |             is_packed, Context,
+      |             ~~~~~~~~~~~~~~~~~~~                                              
+ 1901 |             detail::mapped_type_constant<remove_cvref_t<T>, Context>::value>(
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+ 1902 |             FMT_FORWARD(args))...} {
+      |             ~~~~~~~~~~~~~~~~~~                                               
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1918:31:   required from ‘constexpr fmt::v9::format_arg_store<Context, typename std::remove_cv<typename std::remove_reference<Args>::type>::type ...> fmt::v9::make_format_args(Args&& ...) [with Context = basic_format_context<appender, char>; Args = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}]’
+ 1918 |   return {FMT_FORWARD(args)...};
+      |                               ^
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:3206:44:   required from ‘std::string fmt::v9::format(format_string<T ...>, T&& ...) [with T = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >}; std::string = std::__cxx11::basic_string<char>; format_string<T ...> = basic_format_string<char, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >]’
+ 3206 |   return vformat(fmt, fmt::make_format_args(args...));
+      |                       ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/src/base/base.h:86:63:   required from here
+   86 |     virtual std::string to_string() const { return fmt::format("{}::to_string() placeholder", get_name()); };
+      |                                                    ~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:15: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |               ^~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:21: note: ‘fmt::v9::detail::arg_mapper<fmt::v9::basic_format_context<fmt::v9::appender, char> >’ temporary created here
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |                     ^~~~~~~~~~~~~~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h: In instantiation of ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_value(T&&) [with Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; T = const std::__cxx11::basic_string<char>&]’:
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1777:29:   required from ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_arg(T&&) [with bool IS_PACKED = true; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; type <anonymous> = fmt::v9::detail::type::string_type; T = const std::__cxx11::basic_string<char>&; typename std::enable_if<IS_PACKED, int>::type <anonymous> = 0]’
+ 1777 |   return make_value<Context>(val);
+      |          ~~~~~~~~~~~~~~~~~~~^~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1901:77:   required from ‘constexpr fmt::v9::format_arg_store<Context, Args>::format_arg_store(T&& ...) [with T = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; Args = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >}]’
+ 1899 |         data_{detail::make_arg<
+      |               ~~~~~~~~~~~~~~~~~                                              
+ 1900 |             is_packed, Context,
+      |             ~~~~~~~~~~~~~~~~~~~                                              
+ 1901 |             detail::mapped_type_constant<remove_cvref_t<T>, Context>::value>(
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+ 1902 |             FMT_FORWARD(args))...} {
+      |             ~~~~~~~~~~~~~~~~~~                                               
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1918:31:   required from ‘constexpr fmt::v9::format_arg_store<Context, typename std::remove_cv<typename std::remove_reference<Args>::type>::type ...> fmt::v9::make_format_args(Args&& ...) [with Context = basic_format_context<appender, char>; Args = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}]’
+ 1918 |   return {FMT_FORWARD(args)...};
+      |                               ^
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:3206:44:   required from ‘std::string fmt::v9::format(format_string<T ...>, T&& ...) [with T = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}; std::string = std::__cxx11::basic_string<char>; format_string<T ...> = basic_format_string<char, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>]’
+ 3206 |   return vformat(fmt, fmt::make_format_args(args...));
+      |                       ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/src/base/exception.h:19:110:   required from ‘Ramulator::ConfigurationError::ConfigurationError(fmt::v9::format_string<T ...>, Args&& ...) [with Args = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}; fmt::v9::format_string<T ...> = fmt::v9::basic_format_string<char, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>]’
+   19 |   ConfigurationError(fmt::format_string<Args...> format_str, Args&&... args) : std::runtime_error(fmt::format(format_str, std::forward<Args>(args)...)){};
+      |                                                                                                   ~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/src/base/param.h:38:121:   required from here
+   38 |         throw ConfigurationError("ParamGroup \"{}\" is not specified for implementation \"{}\".", group_name, _impl_name);
+      |                                                                                                                         ^
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:15: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |               ^~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:21: note: ‘fmt::v9::detail::arg_mapper<fmt::v9::basic_format_context<fmt::v9::appender, char> >’ temporary created here
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |                     ^~~~~~~~~~~~~~~~~~~~~
+Running: OPTS="-n128 -t4" CONFIGS="-DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/opencl/sgemm3" run-rtlsim
+make: Entering directory '/home/tolgacnar/vortex/build/tests/opencl/sgemm3'
+CONFIGS="-DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DPERF_ENABLE"    make -C /home/tolgacnar/vortex/build/sw/runtime/rtlsim DESTDIR=/home/tolgacnar/vortex/build/sw/runtime
+make[1]: Entering directory '/home/tolgacnar/vortex/build/sw/runtime/rtlsim'
+DESTDIR=/home/tolgacnar/vortex/build/sw/runtime make -C /home/tolgacnar/vortex/build/sim/rtlsim /home/tolgacnar/vortex/build/sw/runtime/librtlsim.so
+make[2]: Entering directory '/home/tolgacnar/vortex/build/sim/rtlsim'
+make[2]: Leaving directory '/home/tolgacnar/vortex/build/sim/rtlsim'
+make[1]: Leaving directory '/home/tolgacnar/vortex/build/sw/runtime/rtlsim'
+LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:/home/tolgacnar/tools/pocl/lib:/home/tolgacnar/vortex/build/sw/runtime:/home/tolgacnar/tools/llvm-vortex/lib: POCL_VORTEX_XLEN=64 LLVM_PREFIX=/home/tolgacnar/tools/llvm-vortex POCL_VORTEX_BINTOOL="OBJCOPY=/home/tolgacnar/tools/llvm-vortex/bin/llvm-objcopy /home/tolgacnar/vortex/sw/kernel/scripts/vxbin.py" POCL_VORTEX_CFLAGS="-march=rv64imafd -mabi=lp64d --target=riscv64-unknown-elf -O3 -mcmodel=medany --sysroot=/home/tolgacnar/tools/riscv64-gnu-toolchain/riscv64-unknown-elf --gcc-toolchain=/home/tolgacnar/tools/riscv64-gnu-toolchain -fno-rtti -fno-exceptions -nostartfiles -nostdlib -fdata-sections -ffunction-sections -I/home/tolgacnar/vortex/build/sw -I/home/tolgacnar/vortex/build/hw -I/home/tolgacnar/vortex/sw/kernel/include -DVX_CFG_XLEN=64 -DVX_CFG_XLEN_64 -DNDEBUG -DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DPERF_ENABLE -D__VORTEX__ -Xclang -target-feature -Xclang +xvortex -Xclang -target-feature -Xclang +zicond -mllvm -disable-loop-idiom-all	" POCL_VORTEX_LDFLAGS="-fuse-ld=lld -Wl,-z,norelro -Wl,-Bstatic,--gc-sections,-T/home/tolgacnar/vortex/sw/kernel/scripts/link64.ld,--defsym=STARTUP_ADDR=0x80000000 /home/tolgacnar/vortex/build/sw/kernel/libvortex2.a -L/home/tolgacnar/tools/libc64/lib -lm -lc /home/tolgacnar/tools/libcrt64/lib/baremetal/libclang_rt.builtins-riscv64.a" OCL_ICD_VENDORS=/home/tolgacnar/tools/pocl/etc/OpenCL/vendors VORTEX_DRIVER=rtlsim ./sgemm3 -n128 -t4
+Matrix size=128x128, tile size=4x4
+CONFIGS: num_threads=4, num_warps=4, num_cores=1, num_clusters=1, socket_size=1, local_mem_base=0x1ffff0000, num_barriers=8
+/home/tolgacnar/tools/llvm-vortex/bin/ld.lld: /usr/lib/x86_64-linux-gnu/libxml2.so.2: no version information available (required by /home/tolgacnar/tools/llvm-vortex/lib/libLLVMWindowsManifest.so.20.1)
+/home/tolgacnar/tools/llvm-vortex/bin/ld.lld: /usr/lib/x86_64-linux-gnu/libxml2.so.2: no version information available (required by /home/tolgacnar/tools/llvm-vortex/lib/libLLVMWindowsManifest.so.20.1)
+Create context
+Using device: Vortex OpenGPU
+Allocate device buffers
+Create program from kernel source
+Upload source buffers
+Execute the kernel
+Elapsed time: 719804 ms
+Download destination buffer
+Verify result
+PASSED!
+PERF: scheduler: idle=69%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: stalls: fetch=0%, ibuf=0%, scrb=36%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: inst_mix: alu=55%, lsu=26%, sfu=15%, fpu=4%
+PERF: branches: total=1740872, divergent=0 (rate=0%)
+PERF: memory: ifetch_lat=4.00, load_lat=18.79, loads=9928848, stores=3571856
+PERF: instrs=12960224, cycles=41304786, IPC=0.314
+make: Leaving directory '/home/tolgacnar/vortex/build/tests/opencl/sgemm3'
+##### sgemm3 L2 CORES=2 #####
+CONFIGS=-DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DPERF_ENABLE
+Running: CONFIGS="-DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DPERF_ENABLE" make -C ./ci/../sw/runtime/rtlsim > /dev/null
+In file included from /home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/fmt.h:27,
+                 from /home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/common.h:45,
+                 from /home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/spdlog.h:12,
+                 from /home/tolgacnar/vortex/third_party/ramulator/src/base/base.h:11,
+                 from /home/tolgacnar/vortex/sim/common/dram_sim.cpp:21:
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h: In instantiation of ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_value(T&&) [with Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; T = fmt::v9::basic_string_view<char>&]’:
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1777:29:   required from ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_arg(T&&) [with bool IS_PACKED = true; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; type <anonymous> = fmt::v9::detail::type::string_type; T = fmt::v9::basic_string_view<char>&; typename std::enable_if<IS_PACKED, int>::type <anonymous> = 0]’
+ 1777 |   return make_value<Context>(val);
+      |          ~~~~~~~~~~~~~~~~~~~^~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1901:77:   required from ‘constexpr fmt::v9::format_arg_store<Context, Args>::format_arg_store(T&& ...) [with T = {fmt::v9::basic_string_view<char>&, const char (&)[3]}; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; Args = {fmt::v9::basic_string_view<char>, char [3]}]’
+ 1899 |         data_{detail::make_arg<
+      |               ~~~~~~~~~~~~~~~~~                                              
+ 1900 |             is_packed, Context,
+      |             ~~~~~~~~~~~~~~~~~~~                                              
+ 1901 |             detail::mapped_type_constant<remove_cvref_t<T>, Context>::value>(
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+ 1902 |             FMT_FORWARD(args))...} {
+      |             ~~~~~~~~~~~~~~~~~~                                               
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1918:31:   required from ‘constexpr fmt::v9::format_arg_store<Context, typename std::remove_cv<typename std::remove_reference<Args>::type>::type ...> fmt::v9::make_format_args(Args&& ...) [with Context = basic_format_context<appender, char>; Args = {basic_string_view<char>&, const char (&)[3]}]’
+ 1918 |   return {FMT_FORWARD(args)...};
+      |                               ^
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:3235:52:   required from ‘OutputIt fmt::v9::format_to(OutputIt, format_string<T ...>, T&& ...) [with OutputIt = appender; T = {basic_string_view<char>&, const char (&)[3]}; typename std::enable_if<detail::is_output_iterator<OutputIt, char>::value, int>::type <anonymous> = 0; format_string<T ...> = basic_format_string<char, basic_string_view<char>&, const char (&)[3]>]’
+ 3235 |   return vformat_to(out, fmt, fmt::make_format_args(args...));
+      |                               ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/format-inl.h:65:14:   required from here
+   65 |     format_to(it, FMT_STRING("{}{}"), message, SEP);
+      |     ~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:15: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |               ^~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:21: note: ‘fmt::v9::detail::arg_mapper<fmt::v9::basic_format_context<fmt::v9::appender, char> >’ temporary created here
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |                     ^~~~~~~~~~~~~~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h: In instantiation of ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_value(T&&) [with Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; T = std::__cxx11::basic_string<char>&]’:
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1777:29:   required from ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_arg(T&&) [with bool IS_PACKED = true; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; type <anonymous> = fmt::v9::detail::type::string_type; T = std::__cxx11::basic_string<char>&; typename std::enable_if<IS_PACKED, int>::type <anonymous> = 0]’
+ 1777 |   return make_value<Context>(val);
+      |          ~~~~~~~~~~~~~~~~~~~^~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1901:77:   required from ‘constexpr fmt::v9::format_arg_store<Context, Args>::format_arg_store(T&& ...) [with T = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; Args = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >}]’
+ 1899 |         data_{detail::make_arg<
+      |               ~~~~~~~~~~~~~~~~~                                              
+ 1900 |             is_packed, Context,
+      |             ~~~~~~~~~~~~~~~~~~~                                              
+ 1901 |             detail::mapped_type_constant<remove_cvref_t<T>, Context>::value>(
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+ 1902 |             FMT_FORWARD(args))...} {
+      |             ~~~~~~~~~~~~~~~~~~                                               
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1918:31:   required from ‘constexpr fmt::v9::format_arg_store<Context, typename std::remove_cv<typename std::remove_reference<Args>::type>::type ...> fmt::v9::make_format_args(Args&& ...) [with Context = basic_format_context<appender, char>; Args = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}]’
+ 1918 |   return {FMT_FORWARD(args)...};
+      |                               ^
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:3206:44:   required from ‘std::string fmt::v9::format(format_string<T ...>, T&& ...) [with T = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >}; std::string = std::__cxx11::basic_string<char>; format_string<T ...> = basic_format_string<char, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >]’
+ 3206 |   return vformat(fmt, fmt::make_format_args(args...));
+      |                       ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/src/base/base.h:86:63:   required from here
+   86 |     virtual std::string to_string() const { return fmt::format("{}::to_string() placeholder", get_name()); };
+      |                                                    ~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:15: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |               ^~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:21: note: ‘fmt::v9::detail::arg_mapper<fmt::v9::basic_format_context<fmt::v9::appender, char> >’ temporary created here
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |                     ^~~~~~~~~~~~~~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h: In instantiation of ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_value(T&&) [with Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; T = const std::__cxx11::basic_string<char>&]’:
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1777:29:   required from ‘constexpr fmt::v9::detail::value<Context> fmt::v9::detail::make_arg(T&&) [with bool IS_PACKED = true; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; type <anonymous> = fmt::v9::detail::type::string_type; T = const std::__cxx11::basic_string<char>&; typename std::enable_if<IS_PACKED, int>::type <anonymous> = 0]’
+ 1777 |   return make_value<Context>(val);
+      |          ~~~~~~~~~~~~~~~~~~~^~~~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1901:77:   required from ‘constexpr fmt::v9::format_arg_store<Context, Args>::format_arg_store(T&& ...) [with T = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}; Context = fmt::v9::basic_format_context<fmt::v9::appender, char>; Args = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >}]’
+ 1899 |         data_{detail::make_arg<
+      |               ~~~~~~~~~~~~~~~~~                                              
+ 1900 |             is_packed, Context,
+      |             ~~~~~~~~~~~~~~~~~~~                                              
+ 1901 |             detail::mapped_type_constant<remove_cvref_t<T>, Context>::value>(
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+ 1902 |             FMT_FORWARD(args))...} {
+      |             ~~~~~~~~~~~~~~~~~~                                               
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1918:31:   required from ‘constexpr fmt::v9::format_arg_store<Context, typename std::remove_cv<typename std::remove_reference<Args>::type>::type ...> fmt::v9::make_format_args(Args&& ...) [with Context = basic_format_context<appender, char>; Args = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}]’
+ 1918 |   return {FMT_FORWARD(args)...};
+      |                               ^
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:3206:44:   required from ‘std::string fmt::v9::format(format_string<T ...>, T&& ...) [with T = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}; std::string = std::__cxx11::basic_string<char>; format_string<T ...> = basic_format_string<char, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>]’
+ 3206 |   return vformat(fmt, fmt::make_format_args(args...));
+      |                       ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/src/base/exception.h:19:110:   required from ‘Ramulator::ConfigurationError::ConfigurationError(fmt::v9::format_string<T ...>, Args&& ...) [with Args = {std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&}; fmt::v9::format_string<T ...> = fmt::v9::basic_format_string<char, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, const std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&>]’
+   19 |   ConfigurationError(fmt::format_string<Args...> format_str, Args&&... args) : std::runtime_error(fmt::format(format_str, std::forward<Args>(args)...)){};
+      |                                                                                                   ~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/tolgacnar/vortex/third_party/ramulator/src/base/param.h:38:121:   required from here
+   38 |         throw ConfigurationError("ParamGroup \"{}\" is not specified for implementation \"{}\".", group_name, _impl_name);
+      |                                                                                                                         ^
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:15: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |               ^~~
+/home/tolgacnar/vortex/third_party/ramulator/ext/spdlog/include/spdlog/fmt/bundled/core.h:1735:21: note: ‘fmt::v9::detail::arg_mapper<fmt::v9::basic_format_context<fmt::v9::appender, char> >’ temporary created here
+ 1735 |   const auto& arg = arg_mapper<Context>().map(FMT_FORWARD(val));
+      |                     ^~~~~~~~~~~~~~~~~~~~~
+Running: OPTS="-n128 -t4" CONFIGS="-DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/opencl/sgemm3" run-rtlsim
+make: Entering directory '/home/tolgacnar/vortex/build/tests/opencl/sgemm3'
+CONFIGS="-DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DPERF_ENABLE"    make -C /home/tolgacnar/vortex/build/sw/runtime/rtlsim DESTDIR=/home/tolgacnar/vortex/build/sw/runtime
+make[1]: Entering directory '/home/tolgacnar/vortex/build/sw/runtime/rtlsim'
+DESTDIR=/home/tolgacnar/vortex/build/sw/runtime make -C /home/tolgacnar/vortex/build/sim/rtlsim /home/tolgacnar/vortex/build/sw/runtime/librtlsim.so
+make[2]: Entering directory '/home/tolgacnar/vortex/build/sim/rtlsim'
+make[2]: Leaving directory '/home/tolgacnar/vortex/build/sim/rtlsim'
+make[1]: Leaving directory '/home/tolgacnar/vortex/build/sw/runtime/rtlsim'
+LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:/home/tolgacnar/tools/pocl/lib:/home/tolgacnar/vortex/build/sw/runtime:/home/tolgacnar/tools/llvm-vortex/lib: POCL_VORTEX_XLEN=64 LLVM_PREFIX=/home/tolgacnar/tools/llvm-vortex POCL_VORTEX_BINTOOL="OBJCOPY=/home/tolgacnar/tools/llvm-vortex/bin/llvm-objcopy /home/tolgacnar/vortex/sw/kernel/scripts/vxbin.py" POCL_VORTEX_CFLAGS="-march=rv64imafd -mabi=lp64d --target=riscv64-unknown-elf -O3 -mcmodel=medany --sysroot=/home/tolgacnar/tools/riscv64-gnu-toolchain/riscv64-unknown-elf --gcc-toolchain=/home/tolgacnar/tools/riscv64-gnu-toolchain -fno-rtti -fno-exceptions -nostartfiles -nostdlib -fdata-sections -ffunction-sections -I/home/tolgacnar/vortex/build/sw -I/home/tolgacnar/vortex/build/hw -I/home/tolgacnar/vortex/sw/kernel/include -DVX_CFG_XLEN=64 -DVX_CFG_XLEN_64 -DNDEBUG -DVX_CFG_NUM_THREADS=4 -DVX_CFG_NUM_WARPS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DPERF_ENABLE -D__VORTEX__ -Xclang -target-feature -Xclang +xvortex -Xclang -target-feature -Xclang +zicond -mllvm -disable-loop-idiom-all	" POCL_VORTEX_LDFLAGS="-fuse-ld=lld -Wl,-z,norelro -Wl,-Bstatic,--gc-sections,-T/home/tolgacnar/vortex/sw/kernel/scripts/link64.ld,--defsym=STARTUP_ADDR=0x80000000 /home/tolgacnar/vortex/build/sw/kernel/libvortex2.a -L/home/tolgacnar/tools/libc64/lib -lm -lc /home/tolgacnar/tools/libcrt64/lib/baremetal/libclang_rt.builtins-riscv64.a" OCL_ICD_VENDORS=/home/tolgacnar/tools/pocl/etc/OpenCL/vendors VORTEX_DRIVER=rtlsim ./sgemm3 -n128 -t4
+Matrix size=128x128, tile size=4x4
+CONFIGS: num_threads=4, num_warps=4, num_cores=2, num_clusters=1, socket_size=1, local_mem_base=0x1ffff0000, num_barriers=8
+/home/tolgacnar/tools/llvm-vortex/bin/ld.lld: /usr/lib/x86_64-linux-gnu/libxml2.so.2: no version information available (required by /home/tolgacnar/tools/llvm-vortex/lib/libLLVMWindowsManifest.so.20.1)
+/home/tolgacnar/tools/llvm-vortex/bin/ld.lld: /usr/lib/x86_64-linux-gnu/libxml2.so.2: no version information available (required by /home/tolgacnar/tools/llvm-vortex/lib/libLLVMWindowsManifest.so.20.1)
+Create context
+Using device: Vortex OpenGPU
+Allocate device buffers
+Create program from kernel source
+Upload source buffers
+Execute the kernel
+Elapsed time: 711173 ms
+Download destination buffer
+Verify result
+PASSED!
+PERF: core0: scheduler: idle=68%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core0: stalls: fetch=0%, ibuf=0%, scrb=34%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core0: inst_mix: alu=55%, lsu=26%, sfu=15%, fpu=4%
+PERF: core0: branches: total=870472, divergent=0 (rate=0%)
+PERF: core0: memory: ifetch_lat=4.02, load_lat=18.19, loads=4964496, stores=1786000
+PERF: core0: instrs=6480352, cycles=20524851, IPC=0.316
+PERF: core1: scheduler: idle=68%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core1: stalls: fetch=0%, ibuf=0%, scrb=34%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core1: inst_mix: alu=55%, lsu=26%, sfu=15%, fpu=4%
+PERF: core1: branches: total=870472, divergent=0 (rate=0%)
+PERF: core1: memory: ifetch_lat=4.02, load_lat=18.19, loads=4964496, stores=1786000
+PERF: core1: instrs=6480352, cycles=20524805, IPC=0.316
+PERF: scheduler: idle=68%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: stalls: fetch=0%, ibuf=0%, scrb=34%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: inst_mix: alu=55%, lsu=26%, sfu=15%, fpu=4%
+PERF: branches: total=1740944, divergent=0 (rate=0%)
+PERF: memory: ifetch_lat=4.02, load_lat=18.19, loads=9928992, stores=3572000
+PERF: instrs=12960704, cycles=20524851, IPC=0.631
+make: Leaving directory '/home/tolgacnar/vortex/build/tests/opencl/sgemm3'

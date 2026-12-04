@@ -1,0 +1,120 @@
+================================================================================
+  FPU AÇIK vs KAPALI — SIFIRDAN YENİDEN ÇALIŞTIRMA (Yosys)
+  Tolga Çınar
+================================================================================
+
+NEDEN BU ÇALIŞMAYI TEKRARLIYORUZ
+--------------------------------------------------------------------------------
+Hoca "bu konuda Yosys üstünde daha çok çalış" dedi. İncelerken somut bir
+hata bulduk:
+
+  hw/syn/yosys/run_sta.tcl içinde şu satır var (106. satır civarı):
+
+      catch { report_power -hier > [file join $RPT_DIR "power_hier.rpt"] }
+
+  Kurulu OpenSTA sürümünde (~/tools/sta, v2.7.0) "-hier" diye bir seçenek
+  YOK. Gerçek desteklenen seçenekler:
+
+      report_power [-instances instances] [-highest_power_instances count]
+                   [-corner corner] [-digits digits]
+
+  "catch {}" hatayı sessizce yutuyor, bu yüzden power_hier.rpt dosyası hep
+  BOŞ kalmış (0 byte) — hiç fark edilmemiş. Şu ana kadar sadece TOPLAM güç
+  sayısını görüyorduk (0.758W / 7.74W), hangi alt-modülün ne kadar güç
+  harcadığını hiç göremedik.
+
+  Bu sefer "-highest_power_instances 20" ile "en çok güç harcayan 20
+  alt-modül" listesini alacağız — FPU açıkken listenin neresinde çıkıyor,
+  kapalıyken kayboluyor mu, göreceğiz.
+
+================================================================================
+  ADIM 1 — run_sta.tcl'yi düzelt
+================================================================================
+
+    gnome-text-editor ~/vortex/hw/syn/yosys/run_sta.tcl
+
+106. satır civarında şunu bul:
+
+    catch { report_power -hier > [file join $RPT_DIR "power_hier.rpt"] }
+
+Bununla DEĞİŞTİR:
+
+    catch { report_power -highest_power_instances 20 > [file join $RPT_DIR "power_hier.rpt"] }
+
+Kaydet, kapat.
+
+>>> Bu dosya PAYLAŞILAN bir script — hem fpu_on hem fpu_off koşusu bunu
+    kullanacak, o yüzden bir kere düzeltmen yeterli.
+
+================================================================================
+  ADIM 2 — FPU KAPALI koşusunu sıfırdan yap
+================================================================================
+
+>>> DİKKAT: kaynak klasörden (~/vortex/hw/syn/yosys) DEĞİL, build
+    klasöründen çalıştır — orada config.mk (TOOLDIR ayarı) var, kaynakta yok.
+
+    cd ~/vortex/build/hw/syn/yosys
+    make clean PREFIX=fpu_off
+    make PREFIX=fpu_off EXTRA_CONFIGS=-DVX_CFG_EXT_F_DISABLE
+
+Ne oluyor:
+  - PREFIX=fpu_off  -> çıktı klasörü "fpu_off_Vortex" olacak
+  - EXTRA_CONFIGS=-DVX_CFG_EXT_F_DISABLE -> FPU'yu tasarımdan çıkarıyor
+  - "make" (hedef belirtmeden) varsayılan olarak "all: timing" çalıştırır,
+    yani sentez + techmap + timing/power hepsi tek komutta olur.
+
+Bu adım birkaç dakika sürebilir (önceki koşuda ~2m29s sürmüştü).
+
+================================================================================
+  ADIM 3 — FPU AÇIK koşusunu sıfırdan yap
+================================================================================
+
+    cd ~/vortex/build/hw/syn/yosys
+    make clean PREFIX=fpu_on
+    make PREFIX=fpu_on
+
+Dikkat: EXTRA_CONFIGS VERMİYORUZ — FPU varsayılan olarak zaten açık.
+
+Bu adım daha uzun sürebilir (önceki koşuda ~4m19s sürmüştü, çünkü FPU'lu
+tasarım ~3 kat daha büyük).
+
+================================================================================
+  SONUÇLARI NEREDE BULACAKSIN
+================================================================================
+
+Her iki klasörde de (build/hw/syn/yosys/fpu_off_Vortex/reports/ ve
+fpu_on_Vortex/reports/) şu dosyalar oluşacak:
+
+    power.rpt          -> toplam güç (Sequential/Combinational/Total)
+    power_hier.rpt      -> YENİ: en çok güç harcayan 20 alt-modül (bu sefer DOLU olmalı)
+    sram_area.rpt        -> SRAM alan tahmini
+    stat_lib.rpt         -> hücre tipi/sayısı dökümü (NAND2_X1 kaç tane, vs.)
+    sta.log              -> timing (kritik yol) bilgisi
+
+================================================================================
+  BANA NE GÖNDER
+================================================================================
+
+İki koşu da bitince şunları yapıştır:
+  1. fpu_off_Vortex/reports/power_hier.rpt (tam içeriği)
+  2. fpu_on_Vortex/reports/power_hier.rpt (tam içeriği)
+  3. Terminalde "make" çıktısının son ~30 satırı (hata var mı diye)
+
+Bunlarla FPU'nun listenin neresinde çıktığını, ne kadar payı olduğunu
+birlikte okuyup önceki raporu (synth_results.md) güncelleriz.
+
+================================================================================
+  ÖZET — KOMUTLARIN TAMAMI (SIRAYLA)
+================================================================================
+
+    gnome-text-editor ~/vortex/hw/syn/yosys/run_sta.tcl
+    # (106. satırı yukarıdaki gibi düzelt, kaydet)
+
+    cd ~/vortex/build/hw/syn/yosys
+    make clean PREFIX=fpu_off
+    make PREFIX=fpu_off EXTRA_CONFIGS=-DVX_CFG_EXT_F_DISABLE
+
+    make clean PREFIX=fpu_on
+    make PREFIX=fpu_on
+
+================================================================================

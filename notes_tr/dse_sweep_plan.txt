@@ -1,0 +1,302 @@
+===============================================================================
+ VORTEX DSE — KOŞU PLANI (sgemm3 + bfs)
+ Hazırlık tarihi: 2026-08-14
+===============================================================================
+
+AMAÇ
+  Dört donanım eksenini (warp / thread / cores / cache) AYNI iki iş yükünde
+  ölçmek, böylece eksenler birbiriyle karşılaştırılabilir olsun.
+
+  sgemm3 : float, düzenli, döşenmiş (tiled), __local bellek + barrier
+           iş grubu = t x t, "-t" ile KOMUT SATIRINDAN ayarlanabilir
+  bfs    : integer, düzensiz, veriye bağlı dallanma, işaretçi kovalama
+           iş grubu = 16 SABİT (main.cc:18 MAX_THREADS_PER_BLOCK)
+
+
+-------------------------------------------------------------------------------
+ SABİT TABAN (referans noktası)
+-------------------------------------------------------------------------------
+  --warps=4 --threads=4 --cores=1 --clusters=1   (L2 yok, SOCKET_SIZE=1)
+  sgemm3 : --args="-n128 -t4"   -> grup 16
+  bfs    : (varsayılan graf 4096) -> grup 16
+
+  Kapasite = warps x threads = 16, grup = 16  -> tam oturuyor.
+  Bu iki koşu Faz 1, 2 ve 3'te ORTAK. Bir kez koşulur, üçünde de kullanılır.
+  Üç taramada da aynı sayıyı vermeli; vermiyorsa ölçüm zinciri kaymıştır.
+
+
+-------------------------------------------------------------------------------
+ KAPASİTE KURALI  (koşu başlamazsa ilk bakılacak yer)
+-------------------------------------------------------------------------------
+  grup_boyutu <= warps x threads     olmalı, yoksa kernel HİÇ BAŞLAMAZ
+  ve PERF satırı  instrs=0, cycles=0  döner.
+
+  bfs    : grup 16 sabit -> warps x threads >= 16
+           warps=1 (kap. 4) ve warps=2 (kap. 8) ASLA çalışmaz
+  sgemm3 : grup = t*t
+           -t2 -> 4    -t4 -> 16    -t8 -> 64
+
+  sgemm3 ayrıca bölünebilirlik istiyor (main.cc:177):  n % t == 0
+  n=128 icin gecerli t: 2, 4, 8, 16, 32
+
+
+-------------------------------------------------------------------------------
+ KOMUT KALIBI — neden böyle
+-------------------------------------------------------------------------------
+      done | tee LOG | grep -E "#####|PERF:"
+
+  tee  -> HER ŞEYİ loga yazar (hata mesajları dahil)
+  grep -> sadece EKRANI süzer
+
+  Eski kalıpta grep önce geliyordu ve hata mesajı daha loga varmadan
+  siliniyordu. instrs=0 görüp sebebini bulamamanın sebebi buydu (16 dk kayıp).
+
+  Log adları: sw_<eksen>_<uygulama>.log
+  (~/sw_warps.log daha önce iki kez üzerine yazıldı, bfs verisi kayboldu)
+
+
+===============================================================================
+ ADIM 0 — DOĞRULAMA KOŞUSU     (~8 dk)   ÖNCE BUNU YAP
+===============================================================================
+# sgemm3 daha önce hiç koşulmadı. grep YOK, çıktının tamamını gör.
+
+cd ~/vortex/build
+
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                 --warps=4 --threads=4 --args="-n128 -t4" --perf=1 2>&1 | tail -40
+
+# GEÇTİ sayılır:  instrs != 0  ve  simt_util mutlak degeri ~4.0
+# instrs=0 ise    -> kapasite / bölünebilirlik, "-t2" ile dene
+# derleme hatası  -> tam çıktıda görünür, grep olmadığı için kaçmaz
+
+
+===============================================================================
+ FAZ 1 — WARP EKSENİ          threads=4, cores=1 sabit      (6 koşu)
+===============================================================================
+cd ~/vortex/build
+
+for W in 4 8 16; do
+  echo "##### bfs WARPS=$W #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                   --threads=4 --warps=$W --perf=1 2>&1
+done | tee ~/sw_warp_bfs.log | grep -E "#####|PERF:"
+
+for W in 4 8 16; do
+  echo "##### sgemm3 WARPS=$W #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                   --threads=4 --warps=$W --args="-n128 -t4" --perf=1 2>&1
+done | tee ~/sw_warp_sgemm3.log | grep -E "#####|PERF:"
+
+# warps=1 ve 2 KOŞULMUYOR -> kapasite 4 ve 8, grup 16.
+# KONTROL: bfs sonuçları eskisiyle birebir aynı çıkmalı:
+#   W=4  cycles 4 102 924   W=8  2 347 744   W=16  2 043 744
+# Tutmuyorsa DUR, sebebini bul.
+
+
+===============================================================================
+ FAZ 2 — THREAD EKSENİ        warps=4, cores=1 sabit        (6 koşu)
+===============================================================================
+cd ~/vortex/build
+
+for T in 4 8 16; do
+  echo "##### bfs THREADS=$T #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                   --threads=$T --warps=4 --perf=1 2>&1
+done | tee ~/sw_thread_bfs.log | grep -E "#####|PERF:"
+
+for T in 4 8 16; do
+  echo "##### sgemm3 THREADS=$T #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                   --threads=$T --warps=4 --args="-n128 -t4" --perf=1 2>&1
+done | tee ~/sw_thread_sgemm3.log | grep -E "#####|PERF:"
+
+# threads=1 ve 2 KOŞULMUYOR -> kapasite 4 ve 8, grup 16.
+#
+# BU FAZIN BİLİNEN KUSURU — rapora yazılacak:
+#   Grup 16'da sabit. warps_per_group = grup / threads  (vx_spawn.c:201)
+#     T=4  -> grup 4 warp'a yayılıyor, çekirdekte 1 grup
+#     T=8  -> 2 warp,  2 grup
+#     T=16 -> 1 warp,  4 grup
+#   Yani şerit sayısıyla birlikte grup yerleşimi de değişiyor.
+#   Tek değişkenli değil. Faz 4 bunu telafi ediyor.
+#
+# BEKLENTİ — bu kampanyanın en ilginç sonucu burada çıkabilir:
+#   bfs kernel'i veriye bağlı dallanıyor -> "divergent" SIFIRDAN FARKLI olmalı
+#   sgemm3 düzenli -> divergent = 0, simt_util tam dolu
+#   Şimdiye kadar hep divergent=0 görüldü çünkü şeritler hiç kullanılmıyordu.
+
+
+===============================================================================
+ FAZ 3 — ÇEKİRDEK EKSENİ      warps=4, threads=4 sabit      (6 koşu)
+===============================================================================
+cd ~/vortex/build
+
+for C in 1 2 4; do
+  echo "##### bfs CORES=$C #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                   --threads=4 --warps=4 --cores=$C --perf=1 2>&1
+done | tee ~/sw_core_bfs.log | grep -E "#####|PERF:"
+
+for C in 1 2 4; do
+  echo "##### sgemm3 CORES=$C #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                   --threads=4 --warps=4 --cores=$C --args="-n128 -t4" --perf=1 2>&1
+done | tee ~/sw_core_sgemm3.log | grep -E "#####|PERF:"
+
+# DİKKAT: --cores KÜME BAŞINA. Toplam = clusters x cores.
+# Ölçeklenme verimi = cycles(1) / cycles(N) / N
+# ÇEKİRDEK BAŞINA IPC'yi de hesapla: toplam IPC / N
+
+
+===============================================================================
+ FAZ 4 — DÖŞEME EKSENİ (yalnız sgemm3)   warps=8, threads=8   (3 koşu)
+===============================================================================
+cd ~/vortex/build
+
+for TL in 2 4 8; do
+  echo "##### sgemm3 TILE=$TL #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                   --warps=8 --threads=8 --args="-n128 -t$TL" --perf=1 2>&1
+done | tee ~/sw_tile_sgemm3.log | grep -E "#####|PERF:"
+
+# Neden W8/T8: -t8 grubu 64 iş öğesi istiyor, referans kapasitesi 16 yetmiyor.
+# Bu fazın kendi referansı -t4 satırı (taban referansı DEĞİL, konfigürasyon farklı).
+# bfs bu fazda yok — grubu kaynak sabitiyle belirlenmiş, komut satırından değişmez.
+#
+# Bu eksen DONANIM değil YAZILIM ekseni: donanım sabit, iş grubu değişiyor.
+# Zaman daralırsa atlanabilecek tek faz budur.
+
+
+===============================================================================
+ FAZ 5 — ÖNBELLEK VE BELLEK   cores=4, warps=4, threads=4    (8 koşu)
+===============================================================================
+# HOCANIN İKİ SORUSU BU FAZDA. ATLANMAZ.
+cd ~/vortex/build
+
+# --- 5a: L2 açık/kapalı (kapalı hali Faz 3'ün C=4 satırı) ---
+# UYARI: --args'ı KABUK DEĞİŞKENİNE KOYMA.
+#   EXTRA='--args=-n128 -t4' ; ... $EXTRA ...   ŞEKLİNDE YAZILIRSA
+#   tırnaksız $EXTRA kelimelere bölünür -> "--args=-n128" ve "-t4"
+#   blackbox "-t4"ü tanımaz, usage basıp çıkar, PERF satırı hiç gelmez.
+# Bu yüzden iki koşu AYRI AYRI yazılıyor:
+
+echo "##### bfs L2 ON #####"
+./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                 --threads=4 --warps=4 --cores=4 --l2cache --perf=1 2>&1 \
+                 | tee ~/sw_l2_bfs.log | grep -E "PERF:"
+
+echo "##### sgemm3 L2 ON #####"
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                 --threads=4 --warps=4 --cores=4 --l2cache \
+                 --args="-n128 -t4" --perf=1 2>&1 \
+                 | tee ~/sw_l2_sgemm3.log | grep -E "PERF:"
+
+# --- 5b: L1 paylaşımı (SOCKET_SIZE bayrağı yok, makro olarak geçiyor) ---
+CONFIGS="-DVX_CFG_SOCKET_SIZE=2" \
+./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                 --threads=4 --warps=4 --cores=4 --perf=1 2>&1 \
+                 | tee ~/sw_socket_bfs.log | grep -E "PERF:"
+
+CONFIGS="-DVX_CFG_SOCKET_SIZE=2" \
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                 --threads=4 --warps=4 --cores=4 --args="-n128 -t4" --perf=1 2>&1 \
+                 | tee ~/sw_socket_sgemm3.log | grep -E "PERF:"
+
+# --- 5c: L2 önbellek sayaçları  (--perf=5) ---
+./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                 --threads=4 --warps=4 --cores=4 --l2cache --perf=5 2>&1 \
+                 | tee ~/sw_perf5_bfs.log | grep -E "PERF:"
+
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                 --threads=4 --warps=4 --cores=4 --l2cache \
+                 --args="-n128 -t4" --perf=5 2>&1 \
+                 | tee ~/sw_perf5_sgemm3.log | grep -E "PERF:"
+
+# --- 5d: BELLEK ALT SİSTEMİ / BANT GENİŞLİĞİ  (--perf=7)  <-- HOCANIN SORUSU ---
+./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                 --threads=4 --warps=4 --cores=4 --l2cache --perf=7 2>&1 \
+                 | tee ~/sw_perf7_bfs.log | grep -E "PERF:"
+
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                 --threads=4 --warps=4 --cores=4 --l2cache \
+                 --args="-n128 -t4" --perf=7 2>&1 \
+                 | tee ~/sw_perf7_sgemm3.log | grep -E "PERF:"
+
+# --perf sınıfları (ci/blackbox.sh:31):
+#   0=kapalı  1=core  3=icache  4=dcache  5=l2cache  6=l3cache  7=mem
+# Her sınıf AYRI koşu ister; tek simülasyondan iki sınıf birden okunmuyor.
+#
+# --perf=7 şu satırı basar (sw/runtime/common/perf.cpp:596):
+#   memory: reqs=N (r=..., w=...), lat=... cyc, bank_st=... (utility=%)
+#   -> "utility" yüzdesi hocanın sorduğu bant genişliği kullanımı
+#
+# Beyan edilen TEPE bant genişliği (ölçüm değil, platform sabiti):
+#   VX_config.toml:76  VX_CFG_PLATFORM_MEMORY_PEAK_BW = 460000 MB/s = 460 GB/s
+
+
+===============================================================================
+ YAN NOT — sgemm2 vs sgemm3        (1 koşu)
+===============================================================================
+./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm2 \
+                 --threads=4 --warps=4 --args="-n128" --perf=1 2>&1 \
+                 | tee ~/sw_ref_sgemm2.log | grep -E "PERF:"
+
+# sgemm2 : TILE_SIZE bir #define -> iç döngü tur sayısı derleme zamanında belli,
+#          derleyici açabilir, indeksler sabit adımlı
+# sgemm3 : localSize = get_local_size(0) -> çalışma anında belli, açılamaz,
+#          her erişimde j*localSize çarpması var
+#
+# ÖNGÖRÜ (ölçülmedi):  sgemm3.instrs > sgemm2.instrs,  cycles yakın
+# Çıkarsa: "derleyici özelleştirmesi komut sayısını düşürdü ama süreye
+#           yansımadı, çünkü darboğaz orada değil" -> ana tezi bir kez daha doğrular
+# ÖLÇMEDEN SUNUMA KOYMA.
+
+
+===============================================================================
+ HER KOŞUDA KAYDEDİLECEK SÜTUNLAR
+===============================================================================
+  instrs   cycles   IPC   idle   scrb   simt_util   divergent
+  loads    load_lat   ifetch_lat
+
+  İstemesen de hepsini al. Sonradan "keşke şunu da alsaydım" demek
+  8 dakikalık bir koşu değil, bütün taramayı tekrarlamak demektir.
+
+  divergent : Faz 2'de kritik (bfs'te sıfırdan farklı bekleniyor)
+  simt_util : MUTLAK değeri yaz, yüzdeyi değil. Yüzde payda değişince
+              kendiliğinden oynuyor, mutlak değer gerçek şerit kullanımı.
+  scrb      : "en az bir warp operand bekliyor" oranı (reduction OR,
+              VX_scoreboard.sv:75). Kaybedilen iş DEĞİL, doyum göstergesi.
+              Kaybın ölçüsü idle.
+
+
+===============================================================================
+ SÜRE
+===============================================================================
+  Adım 0  doğrulama      1 koşu    ~8 dk
+  Faz 1   warp           6         ~48 dk
+  Faz 2   thread         4 yeni    ~32 dk   (referans ortak)
+  Faz 3   çekirdek       4 yeni    ~32 dk   (referans ortak)
+  Faz 4   döşeme         3         ~24 dk   <- zaman daralırsa atla
+  Faz 5   önbellek       8         ~64 dk   <- ATLANMAZ (hocanın soruları)
+  Yan not sgemm2         1         ~8 dk
+  ----------------------------------------------
+  TOPLAM                 27       ~3.5 saat
+
+
+===============================================================================
+ SUNUM İÇİN AKILDA TUTULACAKLAR
+===============================================================================
+  - Ana gövde: sgemm3 + bfs, her eksende iki eğri yan yana
+  - En değerli slayt, ikisinin AYRIŞTIĞI yer (warp'ta load_lat, thread'de divergent)
+  - Yöntem slaytı: hangi uygulama hangi ekseni ölçebilir tablosu
+      sgemm {1,1} / vecadd {1} -> thread ölçemez
+      sgemm2 {4,4} sabit / sgemm3 {t,t} ayarlanır / bfs {16,1} sabit
+    Bunu "eksiklik" diye değil "seçim ölçütü" diye anlat.
+  - Yedek slaytlar (soru gelirse): eski 3 uygulamanın genellik sonucu,
+    ve vecadd aykırılığı (16 warp'ta IPC yükseldi ama süre kötüleşti)
+  - Frekans sorusu: 800 MHz HEDEFLENDİ, TUTTURULAMADI. Anlamlı olan oran
+    (kritik yol -%39.5), mutlak değerler (13.6 / 22.5 MHz) yerleştirme
+    öncesi ve ideal saat ağıyla, öyle sunulmalı.
+  - make timing PREFIX=t8  -> geniş şeritlerin kritik yolu uzatıp uzatmadığı
+    (netlist var, sta.log yok)
+===============================================================================

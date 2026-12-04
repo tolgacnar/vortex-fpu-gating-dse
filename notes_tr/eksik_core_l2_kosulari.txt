@@ -1,0 +1,93 @@
+================================================================================
+  EKSİK KOŞULAR — Core ekseni, L2 açıkken
+  Tolga Çınar
+================================================================================
+
+NEDEN BU KOŞULAR GEREKLİ
+--------------------------------------------------------------------------------
+Cores slaytındaki "L2 var" kolonu iki sorun taşıyordu:
+
+  1) cores=2 + L2 hücresi BOŞTU  -> o konfigürasyon hiç çalıştırılmamıştı.
+
+  2) Daha ciddisi: kolonun PAYDASI yanlıştı.
+     Formül  scaling efficiency = cycles(1 core) / [cycles(N core) x N]
+     Ama pay, L2'SİZ tek core koşusundan alınmıştı:
+
+        bfs     4,102,924 / (1,088,055  x 4) =  94.3 %
+        sgemm3 48,692,612 / (10,372,170 x 4) = 117.4 %   <-- %100'u asiyor
+
+     Tutarlı bir referansla scaling efficiency %100'u GEÇEMEZ. 117 % sayısı,
+     L2'nin kazancının core ölçeklemesinin hanesine yazıldığını gösteriyor.
+     Doğru payda cycles(1 core, L2 AÇIK) olmalıydı — o koşu da yoktu.
+
+ŞU AN SLAYTTA NE VAR
+--------------------------------------------------------------------------------
+Geçici çözüm uygulandı: kolon kaldırıldı, tablo sadece L2'siz (tutarlı) ölçüme
+indirildi, L2 karşılaştırması ayrı bir cümle olarak dürüstçe yazıldı:
+
+  "four cores then run 3.77x (bfs) and 4.69x (sgemm3) faster than a single core
+   with no L2. That is not a scaling figure — two things changed at once."
+
+Aşağıdaki 4 koşu yapılırsa, GERÇEK scaling efficiency kolonu geri konabilir.
+
+================================================================================
+  KOŞULACAK KOMUTLAR  (4 koşu)
+================================================================================
+
+cd ~/vortex/build
+
+
+--- 1) bfs — 1 ve 2 core, L2 AÇIK ------------------------------------------------
+
+for C in 1 2; do
+  echo "##### bfs L2 CORES=$C #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/bfs \
+                   --threads=4 --warps=4 --cores=$C --l2cache --perf=1 2>&1
+done | tee ~/sw_core_l2_bfs.log | grep -E "#####|PERF:"
+
+
+--- 2) sgemm3 — 1 ve 2 core, L2 AÇIK ---------------------------------------------
+
+for C in 1 2; do
+  echo "##### sgemm3 L2 CORES=$C #####"
+  ./ci/blackbox.sh --driver=rtlsim --app=opencl/sgemm3 \
+                   --threads=4 --warps=4 --cores=$C --l2cache \
+                   --args="-n128 -t4" --perf=1 2>&1
+done | tee ~/sw_core_l2_sgemm3.log | grep -E "#####|PERF:"
+
+
+================================================================================
+  DİKKAT EDİLECEKLER
+================================================================================
+
+* --args="-n128 -t4"  TIRNAK İÇİNDE TEK PARÇA kalmalı.
+  Tırnaksız yazarsan shell bunu iki ayrı argümana böler ve blackbox usage basar.
+
+* grep, tee'DEN SONRA gelmeli:   done | tee LOG | grep ...
+  Böylece log dosyasına ham çıktının tamamı yazılır, ekranda sadece özet görünür.
+  Tersini yaparsan hata mesajlarını göremezsin.
+
+* Log dosyası adları çakışmasın: sw_core_l2_bfs.log ve sw_core_l2_sgemm3.log
+  daha önce kullanılmadı, üzerine yazma riski yok.
+
+* sgemm3'ün 1 core koşusu en uzunu olacak (L2'siz hali 48.7 M cycle idi,
+  L2 ile muhtemelen ~15 M). Sabırlı ol, tek koşu birkaç dakika sürebilir.
+
+================================================================================
+  KOŞTUKTAN SONRA
+================================================================================
+
+Çıktıları olduğu gibi bana at. Şunları yapacağım:
+
+  1) Doğru payda ile scaling efficiency yeniden hesaplanacak:
+        efficiency = cycles(1 core, L2 acik) / [cycles(N core, L2 acik) x N]
+
+  2) Cores slaytına "efficiency with L2" kolonu GERİ konacak — bu sefer
+     cores=2 satırı da dolu ve yüzdeler %100'u aşmayacak.
+
+  3) Slayt, video ve çalışma notu yeniden üretilecek.
+
+  4) Toplam koşu sayısı 50 -> 54 olarak güncellenecek
+     (Payoff slaytında ve Conclusion'da "50 runs" yazıyor).
+
+================================================================================

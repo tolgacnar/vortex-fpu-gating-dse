@@ -1,0 +1,212 @@
+===============================================================================
+ VORTEX PERF SAYAÇLARI — HANGİSİ NEYİ ÖLÇÜYOR
+ Kaynak: sw/runtime/common/perf.cpp  +  hw/rtl/core/*.sv
+ Not tarihi: 2026-08-14
+===============================================================================
+
+Bir koşunun tam çıktısı (--perf=1, "core" sınıfı) altı satır:
+
+  PERF: scheduler: idle=63%, occupancy=4.0 (100%), simt_util=1.0 (25%)
+  PERF: stalls: fetch=0%, ibuf=0%, scrb=5%, opds=4%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+  PERF: inst_mix: alu=55%, lsu=23%, sfu=12%, fpu=11%
+  PERF: branches: total=2195528, divergent=0 (rate=0%)
+  PERF: memory: ifetch_lat=4.00, load_lat=17.39, loads=4374564, stores=98340
+  PERF: instrs=19874272, cycles=53925999, IPC=0.369
+
+
+===============================================================================
+ 1) scheduler  —  çekirdek meşgul mü
+===============================================================================
+
+idle          = sched_idle / cycles                       (perf.cpp:345)
+  HİÇBİR komutun çıkarılamadığı çevrimlerin oranı.
+  >>> GERÇEK KAYBIN ÖLÇÜSÜ BUDUR. <<<
+  Bir düğmenin işe yarayıp yaramadığını buradan anlarsın.
+
+occupancy     = active_warps / cycles                     (perf.cpp:346)
+  Çevrim başına ortalama YERLEŞİK warp sayısı.
+  Yüzdesi = occupancy / NUM_WARPS.
+  DİKKAT: warp yerleşik olabilir ama komut çıkaramıyor olabilir.
+  occupancy yüksek + idle yüksek = warp'lar var ama hepsi bekliyor.
+
+simt_util     = issued_threads / issued_warps             (perf.cpp:348)
+  Çıkarılan komut başına ortalama AKTİF ŞERİT sayısı.
+  Yüzdesi = simt_util / NUM_THREADS.
+
+  >>> MUTLAK DEĞERİ YAZ, YÜZDEYİ DEĞİL. <<<
+  Yüzdenin paydası NUM_THREADS. --threads'i büyütünce yüzde kendiliğinden
+  düşer, şerit kullanımı hiç değişmese bile.
+  Örnek (sgemm, 4 koşu):  1.0 (%100) / 1.0 (%50) / 1.0 (%25) / 1.0 (%13)
+  Mutlak değer hep 1.0 -> şeritler HİÇ kullanılmadı. Yüzdeye bakan yanılır.
+
+
+===============================================================================
+ 2) stalls  —  boru hattı nerede tıkanıyor
+===============================================================================
+Hepsi çevrim ORANI. fetch/ibuf paydası cycles, gerisi cycles_wide.
+  cycles_wide = cycles * ISSUE_WIDTH,   ISSUE_WIDTH = up(NUM_WARPS/16)
+  -> 16 ve altı warp'ta ISSUE_WIDTH=1, yani payda düpedüz cycles.
+  -> 32 warp'a çıkarsan payda ikiye katlanır, scrb yarıya inmiş GİBİ görünür.
+     O noktada eski koşularla karşılaştırma bozulur.
+
+fetch   Komut getirme tıkalı (I-cache yetişmiyor)
+ibuf    Komut tamponu dolu
+
+scrb    "EN AZ BİR warp operand bekliyor" olan çevrimlerin oranı
+        hw/rtl/core/VX_scoreboard.sv:75 :
+            wire perf_stall_per_cycle = |(stg_valid_in & ~operands_ready);
+        Baştaki "|" bir REDUCTION OR -> sonuç tek bit, 0 ya da 1.
+        16 warp'ın 15'i beklese de 1 ekler, 1'i beklese de 1 ekler.
+
+        >>> KAYIP ÖLÇÜSÜ DEĞİL, DOYUM GÖSTERGESİ. <<<
+        Warp sayısı arttıkça doğal olarak yükselir (hepsinin aynı anda hazır
+        olması zorlaşır). Kendi ölçümünde scrb %33 -> %96 çıkarken IPC de
+        0.294 -> 0.602 çıktı. Kayıp olsaydı bu mümkün olmazdı.
+
+        NE İŞE YARAR: %100'e yaklaşınca "bu düğme tükendi" demektir.
+        Sunumda böyle söyle, "makine %96 tıkalı" DEME.
+
+opds    Operandlar hazır ama okuma aşaması tıkalı
+        (yazmaç dosyası banka çakışması / toplayıcı dolu)
+        scrb ile karıştırma:
+          scrb = "veri henüz ÜRETİLMEDİ"
+          opds = "veri var ama OKUYAMIYORUM"
+
+alu / lsu / sfu / fpu
+        O yürütme birimi GERİ BASKI yapıyor, yani doymuş.
+        >>> SENİN BÜTÜN KOŞULARINDA DÖRDÜ DE %0. <<<
+        Hiçbir hesap birimi hiç tıkanmadı.
+        "Her şey bellek-bağımlı" iddiasının en sağlam dayanağı bu satır.
+
+        DİKKAT: fpu=0% "FPU kullanılmıyor" DEMEK DEĞİL.
+        Kullanımı inst_mix satırında görünür (sgemm'de fpu=11%).
+        stalls.fpu = tıkanma,  inst_mix.fpu = kullanım.  Farklı şeyler.
+
+
+===============================================================================
+ 3) inst_mix  —  hangi komut ne kadar
+===============================================================================
+= instr_<birim> / instrs                                  (perf.cpp:366)
+  Programın karakterini gösterir, donanımın değil.
+
+  Örnek (sgemm3): alu=55%, lsu=26%, sfu=15%, fpu=4%
+  -> Matris çarpımında komutların sadece %4'ü kayan nokta.
+     Gerisi adresleme, indeks aritmetiği, döngü kontrolü.
+     "Hesap yoğun" kernel bile zamanının çoğunu hesap yapmıyor.
+
+
+===============================================================================
+ 4) branches  —  SIMT ıraksaması
+===============================================================================
+total       Toplam dallanma komutu
+divergent   Şeritlerin FARKLI YOLA gittiği dallanma sayısı
+rate        = divergence / branches                       (perf.cpp:377)
+
+  Bir warp'ta şeritler ayrılırsa donanım iki yolu SIRAYLA çalıştırır,
+  her turda diğer şeritler maskelenir -> simt_util düşer.
+
+  Ölçülen (bfs, threads=4):
+    divergent = 6741, rate = %4,  ama simt_util = 3.2 (%80)
+    -> Dalların yalnızca %4'ü ıraksak, şerit kaybı ise %20.
+       Iraksak bölgeler UZUN; bir kez ayrılınca maskeli çalışma sürüyor.
+    -> divergent üç warp ayarında da tam 6741: donanımdan bağımsız,
+       kernel'in ve verinin özelliği. İyi bir kontrol sayacı.
+
+  sgemm3'te divergent=0, simt_util=4.0 (%100) -> kusursuz düzenli.
+
+
+===============================================================================
+ 5) memory  —  bellek yolu
+===============================================================================
+ifetch_lat  = ifetch_lt / ifetches                        (perf.cpp:382)
+              Komut getirme ortalama gecikmesi (çevrim)
+load_lat    = load_lt / loads                             (perf.cpp:383)
+              Veri yükleme ortalama gecikmesi (çevrim)
+
+loads       ham sayaç
+stores      ham sayaç
+  >>> BUNLAR ŞERİT İSTEĞİ SAYAR, KOMUT DEĞİL. <<<
+  Deney 2'nin kilidi buydu: şerit 4 -> 8 yapılınca yükleme KOMUTU yarıya
+  indi, ama her komut iki kat şerit isteği ürettiği için loads AYNI kaldı
+  (7 831 696 -> 7 831 840). Bellek sistemi tıpatıp aynı trafiği gördü,
+  süre bu yüzden değişmedi.
+
+  NOT: LMEM açık olduğu için (VX_CFG_LMEM_ENABLE=true, 16 KB) __local
+  bellek erişimleri de LSU'dan geçiyor ve loads/stores'a giriyor.
+  sgemm3'ün 9.93 M loads'ı global + scratchpad karışımı.
+
+  ifetch_lat, SOCKET_SIZE deneyinde 4.01 -> 6.01 çıkmıştı:
+  L1 paylaşımının asıl zararı VERİDE DEĞİL, KOMUT GETİRMEDE.
+
+
+===============================================================================
+ 6) son satır  —  üçü BİRLİKTE okunur
+===============================================================================
+instrs   Çıkarılan komut sayısı. WARP DÜZEYİNDE sayılır:
+         bir komut 4 şeritte çalışsa da 1 sayılır.
+cycles   Toplam çevrim.  >>> KARŞILAŞTIRMA BUNUN ÜZERİNDEN YAPILIR. <<<
+IPC      = instrs / cycles
+
+  instrs'in warp düzeyinde sayılması, üç ekseni ayırt etmenin anahtarı:
+
+      şerit eklendi    -> instrs DÜŞER   (her komut daha çok veri işliyor)
+      warp eklendi     -> instrs SABİT
+      çekirdek eklendi -> instrs SABİT   (iş bölüşüldü, kopyalanmadı)
+      ek yük çıktı     -> instrs ARTAR   (vecadd 16 warp'ta +%44)
+
+  IPC İKİ KEZ YANILTTI, İKİ ZIT YÖNDE:
+    thread 4->8 (sgemm2): IPC 0.257->0.129 yarıya indi, cycles DEĞİŞMEDİ
+    vecadd warp 8->16   : IPC 0.572->0.694 yükseldi, cycles KÖTÜLEŞTİ
+    cores 1->4          : IPC 0.369->1.452, gerçekten 3.94x hızlanma
+  Ayırt etmenin tek yolu instrs'e bakmak. ÜÇ SAYI BİRLİKTE KAYDEDİLİR.
+
+
+===============================================================================
+ BİR BAKIŞTA — hangi soruya hangi sayaç
+===============================================================================
+  Ne kadar zaman kaybediyorum?          idle
+  Bu düğme tükendi mi?                  scrb  (%100'e yaklaşıyor mu)
+  Şeritleri kullanabiliyor muyum?       simt_util  (MUTLAK değer)
+  Kullanamıyorsam sebebi dallanma mı?   divergent
+  Hesap birimi mi yetmiyor?             alu/lsu/sfu/fpu  (hep %0 çıktı)
+  Bellek mi tıkalı?                     load_lat + loads
+  Gerçekten hızlandı mı?                cycles   (IPC DEĞİL)
+  Warp'lar yerleşik mi, çalışıyor mu?   occupancy + idle birlikte
+
+
+===============================================================================
+ EN SIK YAPILAN ÜÇ HATA
+===============================================================================
+ 1. simt_util'in YÜZDESİNE bakmak.
+    Payda NUM_THREADS; şerit sayısını değiştirince kendiliğinden oynar.
+
+ 2. scrb'yi kayıp sanmak.
+    "En az bir warp bekliyor" oranı. IPC ile BİRLİKTE yükselir.
+    Kaybın ölçüsü idle.
+
+ 3. IPC üzerinden hızlanma iddia etmek.
+    instrs kaymışsa IPC anlamsız. Karşılaştırma cycles üzerinden.
+
+
+===============================================================================
+ DİĞER --perf SINIFLARI      (ci/blackbox.sh:31)
+===============================================================================
+   0 = kapalı     1 = core      3 = icache    4 = dcache
+   5 = l2cache    6 = l3cache   7 = mem
+
+ Yukarıdaki altı satırın hepsi sınıf 1 (core). Diğer sınıflar BAŞKA
+ sayaçlar basar ve HER SINIF AYRI KOŞU İSTER — tek simülasyondan iki sınıf
+ birden okunmuyor.
+
+ --perf=7 şunu basar (perf.cpp:596):
+   memory: reqs=N (r=..., w=...), lat=... cyc, bank_st=... (utility=%)
+     reqs     çip dışı belleğe giden toplam istek
+     lat      ortalama gecikme
+     bank_st  banka çakışması sayısı
+     utility  >>> BELLEK ALT SİSTEMİ KULLANIM ORANI <<<
+              hocanın sorduğu "bandwidth" bu
+
+ Beyan edilen TEPE bant genişliği (ölçüm değil, platform sabiti):
+   VX_config.toml:76  VX_CFG_PLATFORM_MEMORY_PEAK_BW = 460000 MB/s = 460 GB/s
+   Runtime bunu VX_CAPS_PEAK_MEM_BW ile bildiriyor.
+===============================================================================

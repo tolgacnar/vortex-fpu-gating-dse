@@ -1,0 +1,126 @@
+FPU Usage Report — RTL Practice Designs
+Tolga Çınar
+
+
+What this report is about
+--------------------------
+I wrote 4 small SystemVerilog designs and verified them with Verilator
+testbenches (all tests pass):
+
+  1. adder             = simple 32-bit adder
+  2. matrix_adder      = 4x4 matrix addition (elementwise)
+  3. matrix_scaler_mul = 3x3 matrix multiplied by a single number
+  4. matrix_matrix_mul = 3x3 matrix multiplied by 3x3 matrix
+
+The task was to make sure none of these designs use a Floating-Point Unit
+(FPU). This report shows how I checked that.
+
+
+How I checked
+--------------
+In an RTL flow, an FPU appears only if you explicitly ask for one: either by
+instantiating a floating-point IP core (such as the Xilinx Floating-Point
+Operator) or by writing the IEEE-754 logic yourself. In an HLS flow it is
+easier to get one by accident, because using `float` or `double` makes the
+tool infer floating-point cores automatically. I did neither.
+
+Every signal in my designs is declared `logic [WIDTH-1:0]`, which is just a
+fixed-width integer, and all the math is done with the normal integer `+`
+and `*` operators on those signals.
+
+To be sure, I checked this in two independent ways: (1) reading the source
+code to confirm no floating-point construct appears anywhere, and (2)
+synthesizing each design against a real FPGA technology library to see which
+hardware primitives the tool actually maps the arithmetic to.
+
+
+Step 1: checking the source code
+---------------------------------
+I searched all 4 design files for anything float-related:
+
+  $ cd ~/vortex_rtl_practice
+  $ grep -rniE "real|shortreal|float|double" 01_adder/adder.sv \
+      02_matrix_addition/matrix_adder.sv \
+      03_matrix_scaler_mul/matrix_scaler_mul.sv \
+      04_matrix_matrix_mul/matrix_matrix_mul.sv
+
+Result: no matches (grep exits with code 1, meaning nothing was found).
+
+Every input and output in every module is declared as a fixed-width
+integer, for example:
+
+  adder.sv:             input logic [WIDTH-1:0] a, b;
+  matrix_scaler_mul.sv: input logic [WIDTH-1:0] a[ROWS][COLS];
+
+And all the arithmetic is plain integer add/multiply, for example:
+
+  sum <= a + b;
+  sum[i][j] <= a[i][j] * b;
+
+
+Step 2: actual FPGA synthesis
+-------------------------------
+Reading the code is not full proof on its own, so I also ran each design
+through synthesis and looked at which hardware primitives the tool actually
+produced.
+
+  Tool:   Yosys 0.52
+  Target: Xilinx 7-series technology library (synth_xilinx)
+
+This is synthesis only — no place & route and no bitstream, since I do not
+have a board. That is sufficient for this question: place & route does not
+introduce new arithmetic primitives, it only places the ones synthesis has
+already chosen. The results for all four designs are shown below.
+
+  1) adder
+     CARRY4: 8, LUT2: 32, FDRE: 32
+     A plain carry-chain adder plus registers. No multiplier or FP block is
+     needed for a simple addition.
+
+  2) matrix_adder (4x4 elementwise addition)
+     CARRY4: 128, LUT2: 512, FDRE: 512
+     The same addition as above, replicated 16 times for the 4x4 matrix.
+     Every count scales by exactly 16x (8->128, 32->512, 32->512), which
+     confirms it is 16 independent copies of the same integer adder.
+
+  3) matrix_scaler_mul (3x3 matrix x scalar)
+     DSP48E1: 27, FDRE: 153
+     9 independent multiplications, one per matrix element. These map to
+     DSP48E1, Xilinx's integer multiply/accumulate block (3 DSP48E1 slices
+     per 32x32 multiply, times 9 multiplies).
+
+  4) matrix_matrix_mul (3x3 x 3x3 matrix multiplication)
+     DSP48E1: 81, CARRY4: 72, LUT3: 288, LUT6: 279, FDRE: 288
+     9 dot products, each summing 3 products (a[i][k]*b[k][j]). The DSP48E1
+     blocks do the multiplications and the CARRY4/LUT cells build the
+     addition chains.
+
+In all four reports the only arithmetic hardware that appears is CARRY4,
+LUTx and FDRE (plain logic and flip-flops) plus DSP48E1 (integer
+multiply/accumulate). No floating-point block appears anywhere. This is the
+key point: if any of these designs used floating-point math, the synthesis
+report would look completely different — a floating-point multiplier is a
+large structure of exponent/mantissa logic, normalisation and rounding, not
+a single plain DSP48E1.
+
+
+Note on the synthesis step
+----------------------------
+Yosys couldn't read my files 100% as-is (it doesn't support a couple of
+SystemVerilog features I used, like `automatic` variables or some array port
+styles). So for this synthesis step only, I used copies with the exact same
+math, just written in a slightly different (but equivalent) style so the
+tool could read them. Verilator, which supports SystemVerilog much more
+fully, read and simulated all the original files without any modification.
+
+
+Conclusion
+-----------
+No FPU is used in any of the 4 designs. I checked this two ways: by reading
+the code (no floating-point construct anywhere) and by synthesizing each
+design against a real FPGA technology library (only integer hardware
+primitives show up, never a floating-point one).
+
+One note on the wording: no removal step was needed here, because these
+designs were written with integer arithmetic from the start, so an FPU was
+never present in them.

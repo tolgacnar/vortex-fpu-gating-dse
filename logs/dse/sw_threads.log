@@ -1,0 +1,28 @@
+##### THREADS=1 #####
+PERF: scheduler: idle=63%, occupancy=4.0 (100%), simt_util=1.0 (100%)
+PERF: stalls: fetch=0%, ibuf=0%, scrb=3%, opds=4%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: inst_mix: alu=55%, lsu=23%, sfu=12%, fpu=11%
+PERF: branches: total=2195528, divergent=0 (rate=0%)
+PERF: memory: ifetch_lat=4.00, load_lat=15.92, loads=4374564, stores=98340
+PERF: instrs=19874272, cycles=53922488, IPC=0.369
+##### THREADS=2 #####
+PERF: scheduler: idle=63%, occupancy=4.0 (100%), simt_util=1.0 (50%)
+PERF: stalls: fetch=0%, ibuf=0%, scrb=6%, opds=4%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: inst_mix: alu=55%, lsu=23%, sfu=12%, fpu=11%
+PERF: branches: total=2195528, divergent=0 (rate=0%)
+PERF: memory: ifetch_lat=4.00, load_lat=17.59, loads=4374564, stores=98340
+PERF: instrs=19874272, cycles=53927059, IPC=0.369
+##### THREADS=4 #####
+PERF: scheduler: idle=63%, occupancy=4.0 (100%), simt_util=1.0 (25%)
+PERF: stalls: fetch=0%, ibuf=0%, scrb=5%, opds=4%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: inst_mix: alu=55%, lsu=23%, sfu=12%, fpu=11%
+PERF: branches: total=2195528, divergent=0 (rate=0%)
+PERF: memory: ifetch_lat=4.00, load_lat=17.39, loads=4374564, stores=98340
+PERF: instrs=19874272, cycles=53925999, IPC=0.369
+##### THREADS=8 #####
+PERF: scheduler: idle=63%, occupancy=4.0 (100%), simt_util=1.0 (13%)
+PERF: stalls: fetch=0%, ibuf=0%, scrb=5%, opds=4%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: inst_mix: alu=55%, lsu=23%, sfu=12%, fpu=11%
+PERF: branches: total=2195528, divergent=0 (rate=0%)
+PERF: memory: ifetch_lat=4.00, load_lat=17.62, loads=4374564, stores=98340
+PERF: instrs=19874272, cycles=53926101, IPC=0.369
